@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sassouni Plus 頭影測量分析</title>
+<meta name="description" content="上傳側顱片，點選標記點，自動畫出 Sassouni Plus 弧線並回答 15 個問題，產生判讀、治療意義與 Bottom Line 總表。影像只在瀏覽器內處理。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Same family as the Schwarz page: porcelain panel, charcoal viewer, quiet clinical type */
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ec,#111416);--panel:light-dark(#ffffff,#1a1f22);--ink:light-dark(#1b2124,#e8ebe9);--mute:light-dark(#646b70,#98a1a5);--line:light-dark(#e0ddd5,#2b3236);--view:#15191b;--meas:#3fb8d0;--gap:#e0563a;--warn:#d9a02b;--ok:#3aa76d;--soft:light-dark(#f7f5f1,#20262a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+header{padding:14px max(2vw,16px) 10px;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline}
+h1{font-size:24px;line-height:1.1;margin:0;font-weight:700}
+header p{margin:0;color:var(--mute);font-size:14px}
+header a{color:var(--mute);font-size:14px;margin-left:auto}
+main{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(340px,1fr);gap:14px;padding:0 max(2vw,16px) 14px}
+#view{position:relative;background:var(--view);border-radius:10px;overflow:hidden;height:calc(100vh - 80px);min-height:480px;touch-action:none;user-select:none}
+#view canvas#cv{display:block;width:100%;height:100%;cursor:crosshair}
+#view.drop{outline:3px dashed var(--meas);outline-offset:-8px}
+.hud{position:absolute;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;pointer-events:none}
+.prompt{background:rgba(10,12,14,.8);color:#fff;padding:9px 13px;border-radius:8px;font-size:15px;max-width:min(560px,100%)}
+.prompt b{color:#ffd27a;font-weight:500}
+.prompt small{display:block;color:#c3cacd;font-size:13px;margin-top:2px}
+.vbtns{margin-left:auto;display:flex;gap:6px;pointer-events:auto;flex-wrap:wrap}
+.vbtns button{background:rgba(10,12,14,.8);color:#fff;border:1px solid #3a4246;min-height:36px}
+#loupe{position:absolute;right:12px;bottom:12px;width:170px;height:170px;border-radius:50%;border:2px solid #fff;background:#000;display:none;pointer-events:none}
+.empty{position:absolute;inset:0;display:grid;place-items:center;color:#c9d0d3;text-align:center;padding:24px;pointer-events:none}
+.empty div{max-width:420px}
+aside{display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - 80px);overflow:auto;padding-right:2px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+h2{font-size:16px;margin:0 0 10px;font-weight:700;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+h2 small{font-weight:400;color:var(--mute);font-size:13px}
+button,.file{font:inherit;font-size:15px;min-height:42px;padding:0 13px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
+button:focus-visible,.file:focus-within,select:focus-visible,input:focus-visible{outline:2px solid var(--meas);outline-offset:2px}
+button.pri,.file{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.file{display:inline-flex;align-items:center;position:relative}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.meta{color:var(--mute);font-size:13px;margin:8px 0 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fld{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+select,input[type=number],input[type=date]{font:inherit;font-size:16px;min-height:42px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:100%}
+input[type=range]{width:100%}
+label.chk{display:flex;gap:8px;align-items:center;min-height:34px;font-size:14px}
+label.chk input{width:18px;height:18px}
+.warnbox{background:light-dark(#fff4e0,#3a2e17);border:1px solid var(--warn);border-radius:8px;padding:8px 10px;font-size:13px;margin-top:8px}
+ul.lm{list-style:none;margin:0;padding:0;display:grid;gap:1px}
+ul.lm li{display:flex;align-items:center;gap:4px}
+ul.lm .pick{flex:1;display:flex;gap:9px;align-items:center;text-align:left;background:transparent;border:1px solid transparent;min-height:36px;padding:0 8px;font-size:14px}
+ul.lm .pick[aria-current=true]{border-color:var(--ink);background:var(--soft)}
+ul.lm .dot{width:11px;height:11px;border-radius:50%;flex:none;border:2px solid var(--c)}
+ul.lm .done .dot{background:var(--c)}
+ul.lm .ab{font-weight:700;min-width:44px}
+ul.lm .st{margin-left:auto;color:var(--mute);font-size:12px}
+.grp{font-size:13px;color:var(--mute);margin:8px 0 2px}
+.desc{font-size:13px;color:var(--mute);margin:6px 2px 0;min-height:2.6em}
+#report{padding:0 max(2vw,16px) 40px;display:grid;gap:14px}
+.bl h2{font-size:20px}
+.concl{font-size:17px;line-height:1.6;margin:0 0 12px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+thead th{font-size:13px;color:var(--mute);font-weight:500}
+td.v{white-space:nowrap;font-weight:700}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:13px;font-weight:500;white-space:nowrap}
+.s-ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:light-dark(#1d6b43,#7fd8a6)}
+.s-warn{background:color-mix(in srgb,var(--warn) 22%,transparent);color:light-dark(#7a5300,#f3c66a)}
+.s-bad{background:color-mix(in srgb,var(--gap) 20%,transparent);color:light-dark(#a3301a,#ff9b85)}
+.s-na{background:var(--soft);color:var(--mute)}
+.qs{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px}
+.q{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--panel);border-left:5px solid var(--line)}
+.q.ok{border-left-color:var(--ok)}.q.warn{border-left-color:var(--warn)}.q.bad{border-left-color:var(--gap)}
+.q h3{margin:0 0 6px;font-size:15px;display:flex;gap:8px;align-items:baseline}
+.q h3 .n{color:var(--mute);font-weight:500}
+.q .val{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;margin:2px 0}
+.q .norm{font-size:13px;color:var(--mute)}
+.q p{margin:6px 0 0;font-size:14px}
+.q p.tx{background:var(--soft);border-radius:6px;padding:6px 8px}
+.q p.how{font-size:12px;color:var(--mute)}
+ul.opts{margin:6px 0 0;padding-left:20px}
+ul.opts li{margin:3px 0}
+details summary{cursor:pointer;font-weight:700}
+.thr{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:10px}
+.thr label{font-size:13px;color:var(--mute);display:grid;gap:2px}
+.thr input{min-height:36px;font-size:15px}
+#toast{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;background:#fff;color:#111;padding:8px 12px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+.note{font-size:13px;color:var(--mute)}
+#printImg{display:none}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}#view{height:64vh;min-height:380px}aside{max-height:none}.qs{grid-template-columns:1fr}}
+@media print{
+  header a,main aside,#view .hud,#loupe,.noprint{display:none!important}
+  main{display:block;padding:0}#view{display:none}
+  #printImg{display:block;max-width:100%;max-height:60vh;margin:0 auto 12px;border-radius:6px}
+  body{background:#fff;color:#000;font-size:12px}
+  .q{break-inside:avoid}.qs{grid-template-columns:1fr 1fr}
+  section{border-color:#ccc}
+}
+</style>
+</head>
+<body>
+<header><h1>Sassouni Plus 頭影測量分析</h1><p>上傳側顱片，依序點標記點，系統畫出弧線並回答 15 個問題</p><a href="../">← Schwarz 牙弓分析</a></header>
+<main>
+  <div id="view">
+    <canvas id="cv"></canvas>
+    <div class="empty" id="empty"><div><p style="font-size:17px;margin:0 0 6px">把側顱片（JPG、PNG）拖到這裡，或用右側「上傳側顱片」</p><p style="margin:0;font-size:14px;color:#9aa3a7">病人臉朝右。影像只在您的瀏覽器裡讀取，不會上傳到任何伺服器。也可以先按「載入示範點」看看結果長什麼樣子。</p></div></div>
+    <div class="hud"><div class="prompt" id="prompt"></div>
+      <div class="vbtns"><button type="button" id="vFit">置中</button><button type="button" id="vFlip">左右翻轉</button></div></div>
+    <canvas id="loupe" width="170" height="170"></canvas>
+    <div id="toast"></div>
+  </div>
+  <aside>
+    <section>
+      <h2>影像與比例</h2>
+      <div class="row"><label class="file">上傳側顱片<input type="file" id="file" accept="image/*"></label><button type="button" id="demo">載入示範點</button></div>
+      <p class="meta" id="imgInfo">尚未載入影像</p>
+      <div class="grid2" style="margin-top:10px">
+        <label class="fld">尺上兩點的實際距離（mm）<input type="number" id="calMm" value="10" step="0.5" min="1" inputmode="decimal"></label>
+        <label class="fld">比例（mm / 像素）<input type="number" id="mmpx" step="0.0001" min="0.001" inputmode="decimal" placeholder="未校正"></label>
+      </div>
+      <div class="row" style="margin-top:8px"><button type="button" id="calBtn">點尺上兩點校正</button></div>
+      <div class="warnbox" id="calWarn">尚未校正比例，mm 數值不可信。請用片上正中矢狀面的尺校正，或直接輸入 mm / 像素。</div>
+      <div class="grid2" style="margin-top:10px">
+        <label class="fld">亮度<input type="range" id="bri" min="40" max="220" value="100"></label>
+        <label class="fld">對比<input type="range" id="con" min="40" max="300" value="100"></label>
+      </div>
+      <label class="chk"><input type="checkbox" id="inv"> 負片（黑白反轉）</label>
+    </section>
+    <section>
+      <h2>病人資料</h2>
+      <div class="grid2">
+        <label class="fld">出生日期<input type="date" id="dob"></label>
+        <label class="fld">拍片日期<input type="date" id="dof"></label>
+        <label class="fld">年齡（歲，可直接輸入）<input type="number" id="age" step="0.1" min="3" max="90" inputmode="decimal" placeholder="例如 10.5"></label>
+        <label class="fld">性別<select id="sex"><option value="">未填</option><option value="M">男</option><option value="F">女</option></select></label>
+      </div>
+      <label class="chk"><input type="checkbox" id="eIn"> 上顎第二乳臼齒仍在（第 7 項加計 2 mm leeway）</label>
+    </section>
+    <section>
+      <h2>標記點 <small id="prog"></small></h2>
+      <div id="lmList"></div>
+      <p class="desc" id="lmDesc"></p>
+      <div class="row" style="margin-top:6px"><button type="button" id="delPt">清除此點</button><button type="button" id="clearAll">全部清除</button></div>
+      <p class="meta">在清單選要點的項目，再到影像上點一下；點完會自動跳下一個。已點的點可以直接拖曳修正，選取後也可用方向鍵微調。滾輪縮放，拖曳空白處平移。</p>
+    </section>
+    <section>
+      <h2>圖層</h2>
+      <div id="layers"></div>
+      <div class="grid2" style="margin-top:6px">
+        <label class="fld">第 3 項參考弧<select id="q3arc"><option value="ANS">ANS 弧（O–ANS）</option><option value="A">A 弧（O–A）</option></select></label>
+        <label class="fld">第 13 項頦前點<select id="q13pt"><option value="PogS">軟組織 Pog'</option><option value="Pog">骨性 Pog</option></select></label>
+        <label class="fld">O 點求法<select id="oMode"><option value="ls">四平面最接近交點（最小平方）</option><option value="cbmp">顱底平行面 × 下顎平面交點</option></select></label>
+      </div>
+    </section>
+    <section>
+      <h2>存檔</h2>
+      <div class="row"><button type="button" id="copy">複製報告文字</button><button type="button" id="print">列印 / PDF</button></div>
+      <div class="row" style="margin-top:8px"><button type="button" id="exp">匯出點位 JSON</button><label class="file" style="background:var(--soft);color:var(--ink);border-color:var(--line)">匯入點位 JSON<input type="file" id="imp" accept=".json,application/json"></label></div>
+      <p class="meta">JSON 只含點位座標、比例、病人年齡性別與門檻設定，不含影像。之後重新上傳同一張片再匯入，就能接著修改。</p>
+    </section>
+  </aside>
+</main>
+<div id="report">
+  <img id="printImg" alt="描圖">
+  <section class="bl" id="blSec"><h2>Bottom Line 總表 <small id="blMeta"></small></h2><div id="bl"></div></section>
+  <section><h2>15 個問題 <small>綠：正常　黃：傾向　紅：偏離　灰：缺點位</small></h2><div class="qs" id="qs"></div></section>
+  <section class="noprint">
+    <details><summary>判讀門檻（可調整）</summary>
+      <p class="note">第 13 項的 6–9 mm 常模來自骨性 Pog；改用軟組織 Pog' 時請一併調整門檻。預設值來自 Sassouni Plus 影片摘要（Ohlendorf／Beistle）與 zCeph 的 Sassouni Plus 說明。標「容許」的項目原始資料沒有寫明範圍，是先暫定的值，請依您的臨床習慣調整。調整只存在這個頁面，可隨點位 JSON 一起匯出。</p>
+      <div class="thr" id="thr"></div>
+      <div class="row" style="margin-top:10px"><button type="button" id="thrReset">恢復預設</button></div>
+    </details>
+  </section>
+  <section class="noprint">
+    <details><summary>幾何定義與假設</summary>
+      <ul class="note" style="padding-left:20px;margin:8px 0 0">
+        <li>座標以病人臉朝右計算；臉朝左的片請先按「左右翻轉」。</li>
+        <li>四個平面：顱底平行面（過蝶鞍底 SI、平行於 Cl–SOr）、腭平面（ANS–PNS）、咬合平面（Mo 到上下門牙切端中點）、下顎平面（GoT–Me）。O 點預設為四平面的最小平方交點，也可改用顱底平行面與下顎平面的交點。</li>
+        <li>以 O 為圓心的弧：前弧（半徑 O–N，ANS 與 Pog 應在弧上）、ANS 弧（O–ANS，第 3 項上門牙位置的預設參考；影片摘要寫 A 弧，可在「圖層」切換）、A 弧（O–A，又稱 basal arc，B 點參考）、中臉弧（O–Temporale，上顎第一大臼齒近心面參考）、後弧（O–Sp，gonion 參考）。距離一律取「到 O 的距離 − 半徑」，正值為弧的前方（外側）。</li>
+        <li>前臉垂直弧以 ANS 為圓心：4 歲弧半徑 ANS–SOr，17 歲弧再加 10 mm；年齡理想值 = ANS–SOr + 0.75 ×（年齡 − 4），4 到 17 歲。</li>
+        <li>中臉弧校正：ANS 在前弧後方時，中臉弧半徑同步減少相同距離；第二乳臼齒仍在時，臼齒位置加計 2 mm leeway 再判讀。</li>
+        <li>構建 gonion：下顎枝後緣切線（Ar–Rp）與下顎平面的交點。生長方向角以 N–構建 gonion 線分成上角（對下顎枝切線）與下角（對下顎平面）。</li>
+        <li>Optic plane：眶上平面（Cl–SOr）與 Sp–Or 線的角平分線（Sassouni 1958）。上門牙角度與上唇角度量的是後下方的夾角。</li>
+        <li>上顎位置：沿上門牙長軸找與腭平面的交點（Palatal Division，PD），沿腭平面把 ANS 校正到 PD 前方 13 mm，再沿腭平面平移上顎，使校正後的 ANS 落在前弧上。平移後的 PNS 對「篩板垂直線」（過 Cr、垂直腭平面，此為本工具的假設）判讀後段長度。</li>
+        <li>下顎平移：沿下顎平面平移下顎，使 Pog 落在前弧，再看構建 gonion 對後弧的年齡預期位置。</li>
+        <li>Gonion 年齡預期位置：4 到 17 歲為後弧前方 6 − 0.75 ×（年齡 − 4）mm（12 歲在弧上）；18 歲以上男性後弧後方 6 mm、女性 4 mm。</li>
+        <li>第 13 項預設使用軟組織頦前點 Pog'（依您的決定），可在「圖層」改成骨性 Pog；zCeph 與其他 Sassouni Plus 資料用的是骨性 Pog，6–9 mm 的常模也是骨性的，用軟組織時數值通常會比較大。第 14 項使用骨性 Pog。</li>
+      </ul>
+    </details>
+  </section>
+</div>
+<script>
+"use strict";
+// ---------- landmark definitions ----------
+const GROUPS={cr:{n:"顱底與眼眶",c:"#8fb8ff"},mx:{n:"上顎與上牙",c:"#ffd27a"},md:{n:"下顎與下牙",c:"#7fe0a8"},st:{n:"軟組織",c:"#ff9fc0"}};
+const LM=[
+ ["N","cr","鼻根點 Nasion","額鼻縫最前點。"],
+ ["Sp","cr","蝶鞍後壁點","蝶鞍後壁最後方的點，後弧半徑 O–Sp。"],
+ ["SI","cr","蝶鞍底點","蝶鞍窩底最低點，顱底平行面通過此點。"],
+ ["Cl","cr","前床突點 Clinoidale","前床突上緣切點，眶上平面的後端。"],
+ ["SOr","cr","眶上點 Supraorbitale","眶頂陰影與眶外側輪廓交會的最前點。前臉垂直弧與眶上平面都用到它。"],
+ ["Or","cr","眶下點 Orbitale","眶下緣最低點，用於 optic plane。"],
+ ["Te","cr","顳點 Temporale","篩骨陰影與顳下窩前壁的交點，中臉弧半徑 O–Te。"],
+ ["Cr","cr","篩板點 Cribriform","蝶骨體平面與蝶骨大翼影像的交點，篩板垂直線通過此點。"],
+ ["ANS","mx","前鼻棘 ANS","前鼻棘尖端。"],
+ ["PNS","mx","後鼻棘 PNS","後鼻棘尖端。"],
+ ["A","mx","A 點","上顎齒槽前緣最凹點。"],
+ ["U1E","mx","上門牙切端","最前方上正中門牙的切端。"],
+ ["U1A","mx","上門牙根尖","同一顆上門牙的根尖，與切端連成長軸。"],
+ ["U6M","mx","上 6 近心面","上顎第一大臼齒近心面最突點。"],
+ ["Mo","mx","臼齒咬合點","上下第一大臼齒近心頰尖的中點，咬合平面後端。"],
+ ["L1E","md","下門牙切端","最前方下正中門牙的切端。"],
+ ["L1A","md","下門牙根尖","同一顆下門牙的根尖。"],
+ ["B","md","B 點","下顎齒槽前緣最凹點。"],
+ ["Pog","md","骨性頦前點 Pog","骨性頦部最前點（第 14 項用）。"],
+ ["Me","md","頦下點 Menton","骨性頦部最低點。"],
+ ["GoT","md","下顎下緣後切點","下顎下緣靠近下顎角的切點，與 Me 連成下顎平面。"],
+ ["Ar","md","下顎枝後緣上切點","下顎枝後緣切線的上方點（可用 Articulare）。"],
+ ["Rp","md","下顎枝後緣下切點","下顎枝後緣切線靠近下顎角的點。"],
+ ["Sn","st","鼻下點 Subnasale","鼻小柱與上唇交會點。"],
+ ["Ls","st","上唇最前點","上唇最突出點。"],
+ ["PogS","st","軟組織頦前點 Pog'","軟組織頦部最前點（第 13 項用）。"]
+].map(([k,g,n,d])=>({k,g,n,d,c:GROUPS[g].c}));
+const LMK=Object.fromEntries(LM.map(l=>[l.k,l]));
+
+// ---------- thresholds ----------
+const THR_DEF=[
+ ["q1a","1 骨性分類：Class I 範圍 ± mm",1],["q1b","1 骨性分類：超過此 mm 判 Class II/III",3],
+ ["q2t","2 垂直向：與年齡理想值的容許 ± mm",2],
+ ["q3lo","3 上門牙位置：A 弧前方下限 mm",0],["q3hi","3 上門牙位置：A 弧前方上限 mm",4],
+ ["q4lo","4 上門牙對腭平面下限 °",110],["q4hi","4 上門牙對腭平面上限 °",113],
+ ["q5lo","5 下門牙對下顎平面下限 °",95],["q5hi","5 下門牙對下顎平面上限 °",102],
+ ["q6ul","6 上角下限 °",52],["q6uh","6 上角上限 °",55],["q6ll","6 下角下限 °",70],["q6lh","6 下角上限 °",75],
+ ["q7t","7 上 6 對中臉弧容許 ± mm",1],["q7lw","7 leeway 加計 mm",2],
+ ["q8lo","8 上唇角正常下限 °",100],["q8hi","8 上唇角正常上限 °",115],["q8fl","8 低於此 ° 為後縮",90],
+ ["q9m","9 DAC 正常值 mm",32.5],["q9t","9 DAC 容許 ± mm",2],
+ ["q10lo","10 前上顎長度下限 mm",12],["q10hi","10 前上顎長度上限 mm",15],["q10c","11 ANS 校正長度 mm",13],
+ ["q11t","11 上顎平移容許 ± mm",1],["q12t","12 PNS 對篩板垂直線容許 ± mm",1],
+ ["q13lo","13 Pog' 到 B 垂線下限 mm",6],["q13hi","13 Pog' 到 B 垂線上限 mm",9],
+ ["q14t","14 Pog 對前弧容許 ± mm",1],["q14g","14/15 gonion 對預期位置容許 ± mm",2],
+ ["gM","成人男性 gonion 在後弧後方 mm",6],["gF","成人女性 gonion 在後弧後方 mm",4]
+];
+let T=Object.fromEntries(THR_DEF.map(([k,,v])=>[k,v]));
+
+// ---------- state ----------
+const S={img:null,imgName:"",W:0,H:0,pts:{},cur:"N",mmpx:null,flip:false,view:{s:1,tx:0,ty:0},cal:null,demo:false,sel:null};
+const LAYERS=[["planes","平面與 O 點",true],["arcs","Sassouni Plus 弧線",true],["varc","前臉垂直弧（ANS 圓心）",true],["teeth","牙齒長軸與 PD",true],["growth","生長方向與構建 gonion",true],["shift","上下顎平移示意",true],["soft","軟組織與 optic plane",true],["labels","標記點名稱",true]];
+const L=Object.fromEntries(LAYERS.map(([k,,v])=>[k,v]));
+
+const $=id=>document.getElementById(id);
+const cv=$("cv"),ctx=cv.getContext("2d"),view=$("view");
+
+// ---------- vector helpers ----------
+const sub=(a,b)=>({x:a.x-b.x,y:a.y-b.y}),add=(a,b)=>({x:a.x+b.x,y:a.y+b.y}),mul=(a,k)=>({x:a.x*k,y:a.y*k});
+const dot=(a,b)=>a.x*b.x+a.y*b.y,crs=(a,b)=>a.x*b.y-a.y*b.x,len=a=>Math.hypot(a.x,a.y),dist=(a,b)=>len(sub(a,b));
+const nrm=a=>{const l=len(a)||1;return{x:a.x/l,y:a.y/l}};
+const line=(p,q)=>({p,d:nrm(sub(q,p))});
+function isect(A,B){const den=crs(A.d,B.d);if(Math.abs(den)<1e-9)return null;const t=crs(sub(B.p,A.p),B.d)/den;return add(A.p,mul(A.d,t));}
+function lsPoint(lines){let a=0,b=0,c=0,u=0,v=0;for(const l of lines){const n={x:-l.d.y,y:l.d.x},k=dot(n,l.p);a+=n.x*n.x;b+=n.x*n.y;c+=n.y*n.y;u+=n.x*k;v+=n.y*k;}const det=a*c-b*b;if(Math.abs(det)<1e-9)return null;return{x:(c*u-b*v)/det,y:(a*v-b*u)/det};}
+const angDeg=(u,v)=>Math.acos(Math.max(-1,Math.min(1,dot(nrm(u),nrm(v)))))*180/Math.PI;
+// shift s along unit u so that |P + s u - O| = R ; root closest to 0
+function shiftTo(O,R,P,u){const w=sub(P,O),b=dot(w,u),c=dot(w,w)-R*R,disc=b*b-c;if(disc<0)return null;const r=Math.sqrt(disc),s1=-b+r,s2=-b-r;return Math.abs(s1)<Math.abs(s2)?s1:s2;}
+const f1=x=>Math.abs(x)<.05?"0.0":(x>0?"+":"−")+Math.abs(x).toFixed(1),f1u=x=>x.toFixed(1);
+
+// ---------- analysis ----------
+class Missing extends Error{constructor(k){super("missing");this.keys=k;}}
+function P(...ks){const miss=ks.filter(k=>!S.pts[k]);if(miss.length)throw new Missing(miss);return ks.map(k=>S.pts[k]);}
+function getAge(){const a=parseFloat($("age").value);return isFinite(a)?a:null;}
+const mm=px=>px*(S.mmpx||0.1);
+const toPx=m=>m/(S.mmpx||0.1);
+
+function geometry(){
+  const g={};const p=S.pts;
+  const has=(...k)=>k.every(x=>p[x]);
+  if(has("Cl","SOr","SI"))g.cb={p:p.SI,d:line(p.Cl,p.SOr).d};
+  if(has("ANS","PNS"))g.pp=line(p.PNS,p.ANS);
+  if(has("Mo","U1E","L1E")){g.incMid=mul(add(p.U1E,p.L1E),.5);g.op=line(p.Mo,g.incMid);}
+  if(has("GoT","Me"))g.mp=line(p.GoT,p.Me);
+  const ls=[g.cb,g.pp,g.op,g.mp].filter(Boolean);
+  if($("oMode").value==="cbmp"){if(g.cb&&g.mp)g.O=isect(g.cb,g.mp);}
+  else if(ls.length===4)g.O=lsPoint(ls);
+  if(g.O){
+    const O=g.O,r=k=>p[k]?dist(O,p[k]):null;
+    g.RN=r("N");g.RA=r("A");g.RANS=r("ANS");g.RT=r("Te");g.RP=r("Sp");
+  }
+  if(has("U1E","U1A"))g.u1=line(p.U1A,p.U1E);
+  if(has("L1E","L1A"))g.l1=line(p.L1A,p.L1E);
+  if(g.u1&&g.pp)g.PD=isect(g.u1,g.pp);
+  if(has("Ar","Rp")&&g.mp){g.ram=line(p.Ar,p.Rp);g.Go=isect(g.ram,g.mp);}
+  if(has("Cl","SOr","Sp","Or")){const a=line(p.Cl,p.SOr),b=line(p.Sp,p.Or);const X=isect(a,b)||mul(add(p.Cl,p.Sp),.5);g.opt={p:X,d:nrm(add(a.d,b.d))};}
+  return g;
+}
+function goExpected(age,sex){ // mm, + = ahead of posterior arc
+  if(age==null)return{v:null,why:"未填年齡"};
+  if(age<=17){const a=Math.max(4,age);return{v:6-.75*(a-4),why:`${age<4?"4":f1u(age)} 歲：後弧前方 6 − 0.75 ×（年齡 − 4）`};}
+  if(sex==="M")return{v:-T.gM,why:"成人男性"};
+  if(sex==="F")return{v:-T.gF,why:"成人女性"};
+  return{v:-(T.gM+T.gF)/2,why:"成人、未填性別，暫用男女平均",warn:true};
+}
+
+function analyze(){
+  const g=geometry(),age=getAge(),sex=$("sex").value,p=S.pts;
+  const needO=["SI","Cl","SOr","ANS","PNS","Mo","U1E","L1E","GoT","Me"];
+  const O=()=>{if(!g.O)throw new Missing($("oMode").value==="cbmp"?["SI","Cl","SOr","GoT","Me"].filter(k=>!p[k]):needO.filter(k=>!p[k]));return g.O;};
+  const R=(k)=>{const o=O();const [pt]=P(k);return dist(o,pt);};
+  const rad=(k,Rr)=>{const [pt]=P(k);return mm(dist(O(),pt)-Rr);};
+  const Q=[];
+  const run=(no,title,how,fn)=>{let r;try{r=fn();}catch(e){if(e instanceof Missing)r={st:"na",val:"—",read:"缺少點位："+[...new Set(e.keys)].join("、"),norm:""};else{console.error(e);r={st:"na",val:"—",read:"無法計算（幾何不成立，請檢查點位）",norm:""};}}Q.push(Object.assign({no,title,how},r));};
+
+  run(1,"骨性前後向分類","B 點到 A 弧的距離（前正後負）",()=>{const RA=R("A");const d=rad("B",RA);const a=T.q1a,b=T.q1b;let st,read,tx,cls;
+    if(Math.abs(d)<=a){st="ok";cls="I";read="Class I（B 點在 A 弧上）。";tx="骨性前後向平衡。骨性分類可能和模型上的齒性分類不同，請對照咬合。";}
+    else if(d<0&&d>=-b){st="warn";cls="I→II";read="Class I，帶 Class II 傾向。";tx="數字越負越偏 Class II，可能需要讓下顎前移。";}
+    else if(d>0&&d<=b){st="warn";cls="I→III";read="Class I，帶 Class III 傾向。";tx="數字越正越偏 Class III，可能需要讓上顎前移。";}
+    else if(d<0){st="bad";cls="II";read="骨性 Class II（B 點在 A 弧後方超過 "+b+" mm）。";tx="可能需要讓下顎前移。骨性分類可能和齒性分類不同，請對照模型。";}
+    else{st="bad";cls="III";read="骨性 Class III（B 點在 A 弧前方超過 "+b+" mm）。";tx="可能需要讓上顎前移。骨性分類可能和齒性分類不同，請對照模型。";}
+    return{d,cls,st,val:f1(d)+" mm",norm:`±${a} mm 為 Class I；${a}–${b} mm 為傾向；超過 ${b} mm 為 Class II / III`,read,tx};});
+
+  run(2,"骨性垂直向","ANS–Me 對年齡理想下前臉高度（ANS 圓心的兩條前臉垂直弧）",()=>{const [ans,sor,me]=P("ANS","SOr","Me");if(age==null)throw new Missing(["年齡"]);
+    const r4=mm(dist(ans,sor)),act=mm(dist(ans,me)),ag=Math.min(17,Math.max(4,age)),ideal=r4+.75*(ag-4),d=act-ideal,t=T.q2t;
+    const pos=act<r4?`Me 在 4 歲弧上方 ${f1u(r4-act)} mm`:act>r4+10?`Me 在 17 歲弧下方 ${f1u(act-r4-10)} mm`:`Me 在兩弧之間（4 歲弧下方 ${f1u(act-r4)} mm）`;
+    let st,read,tx,vert;const cave="此值無法區分來源是齒槽高度、下顎枝高度或下顎旋轉，請搭配第 6、9 項與後臉高度一起判讀。";
+    if(Math.abs(d)<=t){st="ok";vert="N";read=`下前臉高度接近年齡理想值。${pos}。`;tx=cave;}
+    else if(d<0){st="bad";vert="deep";read=`下前臉高度比 ${f1u(age)} 歲理想值少 ${f1u(-d)} mm，深咬傾向。${pos}。`;tx=cave;}
+    else{st="bad";vert="open";read=`下前臉高度比 ${f1u(age)} 歲理想值多 ${f1u(d)} mm，開咬傾向。${pos}。`;tx=cave;}
+    if(Math.abs(d)<=t*2&&st==="bad")st="warn";
+    return{d,vert,st,val:f1(d)+" mm",norm:`理想 ANS–Me = ANS–SOr ${f1u(r4)} + 0.75 ×（${f1u(ag)} − 4）= ${f1u(ideal)} mm；實際 ${f1u(act)} mm（容許 ±${t}）`,read,tx};});
+
+  const q3k=$("q3arc").value,q3n=q3k==="A"?"A 弧":"ANS 弧";
+  run(3,"上門牙位置","上正中門牙切端到 "+q3n+" 的距離",()=>{const d=rad("U1E",R(q3k));let st,read,tx;
+    if(d>=T.q3lo&&d<=T.q3hi){st="ok";read="上門牙位置正常（"+q3n+"前方 "+f1u(d)+" mm）。";tx="";}
+    else if(d>T.q3hi){st="bad";read="上門牙前突。";tx="可能有吐舌習慣；若有擁擠，需要擴弓取得空間。";}
+    else{st="bad";read="上門牙後縮（在"+q3n+"後方）。";tx="可能把下顎「卡住」而引起顳顎關節症狀，常同時有擁擠和深咬，適合用 sagittal 裝置把上門牙往前推。";}
+    return{d,st,val:f1(d)+" mm",norm:`${q3n}前方 ${T.q3lo}–${T.q3hi} mm`,read,tx};});
+
+  run(4,"上門牙角度","上門牙長軸對腭平面（後下方夾角），另以 optic plane 複查",()=>{P("U1E","U1A","ANS","PNS");const a=angDeg(mul(g.pp.d,-1),g.u1.d);
+    let opt="";if(g.opt){let od=g.opt.d;if(od.x<0)od=mul(od,-1);opt=`；對 optic plane ${f1u(angDeg(mul(od,-1),g.u1.d))}°`;}
+    let st,read,tx;if(a>=T.q4lo&&a<=T.q4hi){st="ok";read="上門牙角度正常。";tx="";}
+    else if(a<T.q4lo){st="bad";read="上門牙角度偏小（後傾）。";tx="代表前上顎偏短，可以用 sagittal 讓前上顎往前長、門牙往前傾。";}
+    else{st="bad";read="上門牙角度偏大（前傾）。";tx="不要再往前傾；先擴弓取得空間，再內收。";}
+    return{a,st,val:f1u(a)+"°",norm:`${T.q4lo}–${T.q4hi}°${opt}`,read,tx};});
+
+  run(5,"下門牙角度","下門牙長軸對下顎平面（後上方夾角）",()=>{P("L1E","L1A","GoT","Me");const a=angDeg(mul(g.mp.d,-1),g.l1.d);let st,read,tx;
+    if(a>=T.q5lo&&a<=T.q5hi){st="ok";read="下門牙角度正常。";tx="";}
+    else if(a>T.q5hi){st="bad";read="下門牙前突。";tx="要擴弓或後推臼齒取得空間再內收，也要檢查有沒有吐舌。";}
+    else{st="bad";read="下門牙後傾。";tx="可以往前傾來解決擁擠並打開咬合，前提是覆蓋（overjet）足夠。";}
+    return{a,st,val:f1u(a)+"°",norm:`${T.q5lo}–${T.q5hi}°`,read,tx};});
+
+  run(6,"生長方向","N 連構建 gonion，把下顎角分成上角與下角",()=>{const [n,me,ar]=P("N","Me","Ar","Rp","GoT");const go=g.Go;if(!go)throw new Error("geo");
+    const up=angDeg(sub(ar,go),sub(n,go)),lo=angDeg(sub(n,go),sub(me,go));
+    const cw=lo>T.q6lh||up<T.q6ul,ccw=lo<T.q6ll||up>T.q6uh;let st,read,tx,dir;
+    if(cw&&ccw){st="warn";dir="mix";read="上下角方向不一致，請檢查 Ar、Rp、GoT 的位置。";tx="";}
+    else if(cw){st="warn";dir="CW";read="順時針（往垂直方向）生長。";tx="下顎往下後方長。大多數病人是正常或順時針生長。";}
+    else if(ccw){st="warn";dir="CCW";read="逆時針（往水平方向）生長。";tx="下顎會繼續往前長，對 Class III 不利。";}
+    else{st="ok";dir="N";read="生長方向正常。";tx="";}
+    return{up,lo,dir,st,val:`上 ${f1u(up)}° ／ 下 ${f1u(lo)}°`,norm:`上角 ${T.q6ul}–${T.q6uh}°，下角 ${T.q6ll}–${T.q6lh}°`,read,tx};});
+
+  run(7,"上顎第一大臼齒位置","上 6 近心面到中臉弧（O–Temporale）的距離",()=>{const RT=R("Te"),RN=R("N");const dA=rad("ANS",RN);let Rm=RT,corr=[];
+    if(dA<0){Rm=RT+toPx(dA);corr.push(`ANS 在前弧後方 ${f1u(-dA)} mm，中臉弧同步後移`);}
+    let d=rad("U6M",Rm);const raw=d;if($("eIn").checked){d+=T.q7lw;corr.push(`第二乳臼齒仍在，加計 ${T.q7lw} mm leeway`);}
+    g.Rmid=Rm;let st,read,tx;if(Math.abs(d)<=T.q7t){st="ok";read="上 6 在中臉弧上，位置正常。";tx="";}
+    else if(d>0){st="bad";read="上 6 前移（在中臉弧前方）。";tx="常見於乳牙早失，會造成擁擠或犬齒擠出牙弓，可以後推臼齒。";}
+    else{st="bad";read="上 6 後移（在中臉弧後方）。";tx="";}
+    return{d,st,val:f1(d)+" mm",norm:`在弧上 ±${T.q7t} mm`+(corr.length?`；已校正：${corr.join("；")}（未校正 ${f1(raw)} mm）`:""),read,tx};});
+
+  run(8,"上唇角度","鼻下點到上唇最前點的切線，對 optic plane（後下方夾角）",()=>{const [sn,ls]=P("Sn","Ls","Cl","SOr","Sp","Or");let od=g.opt.d;if(od.x<0)od=mul(od,-1);const a=angDeg(mul(od,-1),sub(ls,sn));let st,read,tx;
+    if(a>=T.q8lo&&a<=T.q8hi){st="ok";read="上唇角度正常。";tx="";}
+    else if(a>=T.q8fl&&a<T.q8lo){st="warn";read="唇部平坦。";tx="避免內收，最好往前傾。";}
+    else if(a<T.q8fl){st="bad";read="上唇後縮。";tx="門牙往前移後，側貌會改善。";}
+    else{st="bad";read="上唇前突。";tx="可以考慮拔小臼齒或後推臼齒來內收。";}
+    return{a,st,val:f1u(a)+"°",norm:`${T.q8lo}–${T.q8hi}°（這一項可協助決定是否拔牙）`,read,tx};});
+
+  run(9,"齒槽代償（DAC）","沿上門牙長軸，切端到與腭平面交點（PD）的長度",()=>{const [u1e]=P("U1E","U1A","ANS","PNS");if(!g.PD)throw new Error("geo");const v=mm(dist(u1e,g.PD)),d=v-T.q9m;let st,read,tx;
+    if(Math.abs(d)<=T.q9t){st="ok";read="齒槽高度正常。";tx="";}
+    else if(d<0){st="bad";read="DAC 偏短。";tx="門牙可以伸長。前牙開咬時可以放心用前牙垂直橡皮筋關閉咬合，是很好的收尾工具。";}
+    else{st="bad";read="DAC 偏長，門牙已過度萌出。";tx="不要再伸長，深咬時可以考慮壓入。開咬時不能用前牙橡皮筋，可能要改成讓上顎往下傾。";}
+    return{v,d,st,val:f1u(v)+" mm",norm:`約 ${T.q9m} mm（容許 ±${T.q9t}）`,read,tx};});
+
+  run(10,"前上顎有效長度（ELP）","ANS 到 PD（上門牙長軸與腭平面交點）",()=>{const [ans]=P("ANS","U1E","U1A","PNS");if(!g.PD)throw new Error("geo");const v=mm(dist(ans,g.PD));let st,read,tx;
+    if(v>=T.q10lo&&v<=T.q10hi){st="ok";read="前上顎長度正常。";tx="前上顎不能再往前長。需要空間時改用擴弓或後推臼齒；Class III 則要用面罩把整個上顎往前拉。";}
+    else if(v<T.q10lo){st="bad";read="前上顎偏短（常見於 Class III）。";tx="可以用 anterior-drive sagittal 讓前上顎往前長，增加牙弓長度、讓 A 點往前，Class III 也會隨之改善。";}
+    else{st="warn";read="前上顎偏長。";tx="判讀上顎位置前，系統已把 ANS 校正到 "+T.q10c+" mm（第 11 項）。";}
+    return{v,st,val:f1u(v)+" mm",norm:`${T.q10lo}–${T.q10hi} mm`,read,tx};});
+
+  run(11,"上顎位置","ANS 校正到 PD 前方 "+T.q10c+" mm 後，沿腭平面平移上顎使 ANS 落在前弧所需的距離",()=>{const RN=R("N");P("ANS","PNS","U1E","U1A");if(!g.PD)throw new Error("geo");
+    const u=g.pp.d,ansC=add(g.PD,mul(u,toPx(T.q10c)));const s=shiftTo(g.O,RN,ansC,u);if(s==null)throw new Error("geo");g.mxShift={s,ansC};
+    const v=-mm(s);let st,read,tx;if(Math.abs(v)<=T.q11t){st="ok";read="上顎位置正常（校正後 ANS 在前弧上）。";tx="";}
+    else if(v<0){st="bad";read=`上顎後縮，需往前移 ${f1u(-v)} mm 才到前弧。`;tx="Class III 可以用反向牽引面罩把上顎往前拉。";}
+    else{st="bad";read=`上顎前突，需往後移 ${f1u(v)} mm 才到前弧。`;tx="這種情況很少見，矯正也很難把上顎往後移。";}
+    return{v,st,val:f1(v)+" mm",norm:`0 ±${T.q11t} mm（正值為前弧前方）`,read,tx};});
+
+  run(12,"上顎後段長度","上顎平移到正確位置後，PNS 相對篩板垂直線（過 Cr、垂直腭平面）",()=>{const [pns,cr]=P("PNS","Cr");const sh=Q.find(q=>q.no===11);if(!g.mxShift)throw new Missing(sh&&sh.read.startsWith("缺少")?sh.read.replace("缺少點位：","").split("、"):["N"]);
+    const u=g.pp.d,pns2=add(pns,mul(u,g.mxShift.s));g.pns2=pns2;const d=mm(dot(sub(pns2,cr),u));let st,read,tx="後段長度無法用矯正改變，但能看出上顎的不足在哪裡。";
+    if(Math.abs(d)<=T.q12t){st="ok";read="上顎後段長度正常（PNS 在篩板垂直線上）。";}
+    else if(d>0){st="bad";read=`上顎後段偏短（PNS 在線前 ${f1u(d)} mm）。`;}
+    else{st="bad";read=`上顎後段偏長（PNS 超過線 ${f1u(-d)} mm）。`;}
+    return{d,st,val:f1(d)+" mm",norm:`在線上 ±${T.q12t} mm（正值為線前，代表偏短）`,read,tx};});
+
+  const q13k=$("q13pt").value,q13n=q13k==="Pog"?"骨性 Pog":"軟組織 Pog'";
+  run(13,"下顎前段長度（頦部校正）",q13n+" 到「過 B 點、垂直下顎平面的線」的距離",()=>{const [b,pg]=P("B",q13k,"GoT","Me");const v=mm(dot(sub(pg,b),g.mp.d));let st,read,tx;
+    if(v>=T.q13lo&&v<=T.q13hi){st="ok";read="下顎前段長度正常。";tx="";}
+    else if(v<T.q13lo){st="bad";read="下顎前段偏短。";tx="可用來判斷 Class II 需要讓下顎前移多少。";}
+    else{st="bad";read="下顎前段偏長。";tx="在 Class III 案例裡，可能代表問題是下顎太長，而不是上顎不足；這種案例比較難治療，結果也比較不穩定。";}
+    return{v,st,val:f1u(v)+" mm",norm:`${T.q13lo}–${T.q13hi} mm`,read,tx};});
+
+  run(14,"下顎位置","骨性 Pog 對前弧；構建 gonion 對後弧（依年齡、性別校正）",()=>{const RN=R("N"),RP=R("Sp");P("Pog","Ar","Rp","GoT","Me");if(!g.Go)throw new Error("geo");
+    const dP=rad("Pog",RN),dG=mm(dist(g.O,g.Go)-RP),E=goExpected(age,sex);if(E.v==null)throw new Missing(["年齡"]);const gd=dG-E.v;g.goE=E.v;
+    let st,read,tx;if(Math.abs(dP)<=T.q14t){st="ok";read="Pog 在前弧上，下顎位置正常。";tx="";}
+    else if(dP<0){st="bad";read=`下顎後縮（Pog 在前弧後方 ${f1u(-dP)} mm）。`;tx="典型的 Class II，治療方向是讓下顎前移。";}
+    else{st="bad";read=`下顎前突（Pog 在前弧前方 ${f1u(dP)} mm）。`;tx="矯正無法把下顎往後移；Class III 只能把上顎往前帶來代償，也一定要檢查生長方向（第 6 項）。這類案例很難治療。";}
+    read+=` 構建 gonion 在後弧${dG>=0?"前方":"後方"} ${f1u(Math.abs(dG))} mm，年齡預期 ${E.v>=0?"前方":"後方"} ${f1u(Math.abs(E.v))} mm（${E.why}），相差 ${f1(gd)} mm。`;
+    if(E.warn)read+="請填性別。";
+    return{dP,dG,gd,st,val:`Pog ${f1(dP)} mm`,norm:`Pog 在前弧上 ±${T.q14t} mm；gonion 對年齡預期位置 ±${T.q14g} mm`,read,tx};});
+
+  run(15,"下顎後段長度","沿下顎平面平移下顎使 Pog 落在前弧後，構建 gonion 對後弧的年齡預期位置",()=>{const RN=R("N"),RP=R("Sp");const [pog]=P("Pog","Ar","Rp","GoT","Me");if(!g.Go)throw new Error("geo");
+    const E=goExpected(age,sex);if(E.v==null)throw new Missing(["年齡"]);const u=g.mp.d,s=shiftTo(g.O,RN,pog,u);if(s==null)throw new Error("geo");
+    const go2=add(g.Go,mul(u,s));g.mdShift={s,go2};const d=mm(dist(g.O,go2)-RP)-E.v;let st,read,tx="長度無法用矯正改變，但能事先知道治療效果的極限。";
+    if(Math.abs(d)<=T.q14g){st="ok";read="下顎後段長度正常。";}
+    else if(d<0){st="bad";read=`下顎後段偏長（平移後 gonion 在預期位置後方 ${f1u(-d)} mm）。`;tx="下顎很大，比較容易有顳顎關節問題。"+tx;}
+    else{st="bad";read=`下顎後段偏短（平移後 gonion 在預期位置前方 ${f1u(d)} mm）。`;}
+    return{d,st,val:f1(-d)+" mm",norm:`0 ±${T.q14g} mm（正值為偏長）；平移量 ${f1(mm(s))} mm；${E.why}`,read,tx};});
+  return{Q,g};
+}
+
+// ---------- bottom line ----------
+function bottomLine(Q){
+  const q=n=>Q.find(x=>x.no===n),ok=n=>q(n).st!=="na";
+  const rows=[],opts=new Map();const addO=(k,why)=>{if(!opts.has(k))opts.set(k,[]);opts.get(k).push(why);};
+  const cls=ok(1)?q(1).cls:null;const isII=cls&&cls.includes("II")&&!cls.includes("III"),isIII=cls&&cls.includes("III");
+  const short=s=>s.replace(/（.*?）/g,"").replace(/。.*$/,"");
+  const R=(area,nos,text,st)=>rows.push({area,nos,text,st});
+  R("骨性前後向",[1],ok(1)?short(q(1).read)+`（B 點 ${q(1).val}）`:"—",q(1).st);
+  R("骨性垂直向",[2],ok(2)?(q(2).vert==="N"?"正常":q(2).vert==="deep"?"深咬傾向":"開咬傾向")+`（${q(2).val}）`:"—",q(2).st);
+  R("生長方向",[6],ok(6)?short(q(6).read):"—",q(6).st);
+  R("上顎位置",[11],ok(11)?short(q(11).read)+`（${q(11).val}）`:"—",q(11).st);
+  R("前上顎長度",[10],ok(10)?short(q(10).read)+`（${q(10).val}）`:"—",q(10).st);
+  R("上顎後段長度",[12],ok(12)?short(q(12).read):"—",q(12).st);
+  R("下顎位置",[14],ok(14)?short(q(14).read):"—",q(14).st);
+  R("下顎前段長度",[13],ok(13)?short(q(13).read)+`（${q(13).val}）`:"—",q(13).st);
+  R("下顎後段長度",[15],ok(15)?short(q(15).read):"—",q(15).st);
+  const worst=(...n)=>{const s=n.map(x=>q(x).st);return s.includes("bad")?"bad":s.includes("warn")?"warn":s.every(x=>x==="na")?"na":"ok";};
+  R("上門牙",[3,4,9],[3,4,9].filter(ok).map(n=>`${short(q(n).read)}`).join("；")||"—",worst(3,4,9));
+  R("下門牙",[5],ok(5)?short(q(5).read)+`（${q(5).val}）`:"—",q(5).st);
+  R("上顎第一大臼齒",[7],ok(7)?short(q(7).read)+`（${q(7).val}）`:"—",q(7).st);
+  R("上唇",[8],ok(8)?short(q(8).read)+`（${q(8).val}）`:"—",q(8).st);
+
+  // appliance options
+  if(isII||(ok(14)&&q(14).dP<-T.q14t))addO("下顎前移（功能性裝置）",isII?"骨性 Class II":"下顎位置後縮");
+  if(ok(11)&&q(11).v<-T.q11t&&isIII)addO("反向牽引面罩（上顎前拉）","Class III 且上顎位置後縮");
+  else if(ok(11)&&q(11).v<-T.q11t)addO("上顎前移（面罩等）","上顎位置後縮");
+  if(ok(10)&&q(10).v<T.q10lo)addO("Anterior-drive sagittal（前上顎前長）","前上顎偏短");
+  if(ok(3)&&q(3).d<T.q3lo)addO("Sagittal 前推上門牙","上門牙在參考弧後方");
+  if(ok(4)&&q(4).a<T.q4lo)addO("Sagittal 前推上門牙","上門牙角度偏小");
+  if(ok(3)&&q(3).d>T.q3hi)addO("擴弓","上門牙前突，擁擠時取得空間");
+  if(ok(4)&&q(4).a>T.q4hi)addO("擴弓後內收","上門牙前傾");
+  if(ok(5)&&q(5).a>T.q5hi)addO("擴弓或後推臼齒後內收下門牙","下門牙前突");
+  if(ok(7)&&q(7).d>T.q7t)addO("後推上顎臼齒","上 6 前移");
+  if(ok(9)&&q(9).d<-T.q9t&&ok(2)&&q(2).vert==="open")addO("前牙垂直橡皮筋","DAC 偏短且開咬傾向");
+  if(ok(9)&&q(9).d>T.q9t&&ok(2)&&q(2).vert==="deep")addO("上門牙壓入","DAC 偏長且深咬傾向");
+  if(ok(8)&&q(8).a>T.q8hi)addO("考慮拔小臼齒或後推臼齒內收","上唇前突");
+  if(ok(1)&&ok(10)&&isIII&&q(10).v>=T.q10lo&&q(10).v<=T.q10hi)addO("反向牽引面罩（上顎前拉）","Class III 且前上顎長度已正常");
+  const cautions=[];
+  if(isIII&&ok(6)&&q(6).dir==="CCW")cautions.push("Class III 合併逆時針生長，下顎會繼續往前長，預後較差。");
+  if(isIII&&ok(13)&&q(13).v>T.q13hi)cautions.push("Class III 且下顎前段偏長：問題可能在下顎過長，治療較難、較不穩定。");
+  if(ok(14)&&q(14).dP>T.q14t)cautions.push("下顎前突：矯正無法把下顎往後移，只能以上顎前移代償。");
+  if(ok(15)&&q(15).d<-T.q14g)cautions.push("下顎後段偏長：下顎較大，顳顎關節問題風險較高。");
+  if(ok(12)&&q(12).st!=="ok")cautions.push("上顎後段長度無法以矯正改變。");
+
+  // conclusion sentence
+  const parts=[];
+  if(cls)parts.push(cls==="I"?"骨性 Class I":cls==="I→II"?"骨性 Class I 帶 Class II 傾向":cls==="I→III"?"骨性 Class I 帶 Class III 傾向":"骨性 Class "+cls);
+  const mx=[];if(ok(11))mx.push("位置"+(q(11).st==="ok"?"正常":q(11).v<0?"後縮":"前突"));if(ok(10))mx.push("前上顎"+(q(10).st==="ok"?"正常":q(10).v<T.q10lo?"偏短":"偏長"));if(ok(12))mx.push("後段"+(q(12).st==="ok"?"正常":q(12).d>0?"偏短":"偏長"));
+  if(mx.length)parts.push("上顎"+mx.join("、"));
+  const md=[];if(ok(14))md.push("位置"+(q(14).st==="ok"?"正常":q(14).dP<0?"後縮":"前突"));if(ok(13))md.push("前段"+(q(13).st==="ok"?"正常":q(13).v<T.q13lo?"偏短":"偏長"));if(ok(15))md.push("後段"+(q(15).st==="ok"?"正常":q(15).d<0?"偏長":"偏短"));
+  if(md.length)parts.push("下顎"+md.join("、"));
+  if(ok(2))parts.push(q(2).vert==="N"?"垂直向正常":q(2).vert==="deep"?"深咬傾向":"開咬傾向");
+  if(ok(6))parts.push(q(6).dir==="N"?"生長方向正常":q(6).dir==="CW"?"順時針生長":q(6).dir==="CCW"?"逆時針生長":"生長方向待確認");
+  return{rows,opts,cautions,concl:parts.length?parts.join("；")+"。":"點完標記點後，這裡會自動寫出結論。"};
+}
+
+// ---------- rendering report ----------
+const ST={ok:"正常",warn:"傾向",bad:"偏離",na:"缺點位"};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let last=null;
+function renderReport(){
+  const {Q,g}=analyze();last={Q,g};const B=bottomLine(Q);last.B=B;
+  $("qs").innerHTML=Q.map(q=>`<div class="q ${q.st}"><h3><span class="n">${q.no}</span>${esc(q.title)} <span class="tag s-${q.st}" style="margin-left:auto">${ST[q.st]}</span></h3>
+    <div class="val">${esc(q.val)}</div><div class="norm">${esc(q.norm||"")}</div>
+    <p>${esc(q.read)}</p>${q.tx?`<p class="tx">治療意義：${esc(q.tx)}</p>`:""}<p class="how">量法：${esc(q.how)}</p></div>`).join("");
+  const age=getAge(),sex=$("sex").value;
+  $("blMeta").textContent=[age!=null?f1u(age)+" 歲":"未填年齡",sex==="M"?"男":sex==="F"?"女":"未填性別",S.mmpx?"":"未校正比例"].filter(Boolean).join("・");
+  $("bl").innerHTML=`<p class="concl"><b>${esc(B.concl)}</b></p>
+   <table><thead><tr><th>面向</th><th>結果</th><th>狀態</th><th>項目</th></tr></thead><tbody>${B.rows.map(r=>`<tr><td>${r.area}</td><td>${esc(r.text)}</td><td><span class="tag s-${r.st}">${ST[r.st]}</span></td><td class="note">${r.nos.join("、")}</td></tr>`).join("")}</tbody></table>
+   ${B.opts.size?`<h3 style="font-size:15px;margin:14px 0 0">可考慮的裝置與做法</h3><ul class="opts">${[...B.opts].map(([k,w])=>`<li><b>${esc(k)}</b>：${esc([...new Set(w)].join("；"))}</li>`).join("")}</ul>`:""}
+   ${B.cautions.length?`<h3 style="font-size:15px;margin:14px 0 0">注意</h3><ul class="opts">${B.cautions.map(c=>`<li>${esc(c)}</li>`).join("")}</ul>`:""}
+   <p class="note" style="margin-top:10px">自動判讀依 Sassouni Plus（Beistle；Ohlendorf 影片摘要）。所有建議僅供臨床參考，需由醫師綜合模型、照片與臨床檢查判斷。</p>`;
+  draw();
+}
+function reportText(){
+  if(!last)return"";const {Q,B}=last;const age=getAge(),sex=$("sex").value;
+  let t=`Sassouni Plus 分析（${age!=null?f1u(age)+" 歲":"年齡未填"}、${sex==="M"?"男":sex==="F"?"女":"性別未填"}）\n\nBottom Line：${B.concl}\n`;
+  for(const r of B.rows)t+=`- ${r.area}：${r.text}\n`;
+  if(B.opts.size)t+="\n可考慮：\n"+[...B.opts].map(([k,w])=>`- ${k}（${[...new Set(w)].join("；")}）`).join("\n")+"\n";
+  if(B.cautions.length)t+="\n注意：\n"+B.cautions.map(c=>"- "+c).join("\n")+"\n";
+  t+="\n15 項：\n";for(const q of Q)t+=`${q.no}. ${q.title}：${q.val}｜${q.read}${q.tx?"｜治療意義："+q.tx:""}\n`;
+  return t;
+}
+
+// ---------- canvas ----------
+function fit(){const r=view.getBoundingClientRect();if(!S.W)return;const s=Math.min(r.width/S.W,r.height/S.H)*.95;S.view={s,tx:(r.width-S.W*s)/2,ty:(r.height-S.H*s)/2};draw();}
+const toS=p=>({x:p.x*S.view.s+S.view.tx,y:p.y*S.view.s+S.view.ty});
+const toI=(x,y)=>({x:(x-S.view.tx)/S.view.s,y:(y-S.view.ty)/S.view.s});
+function resize(){const r=view.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);draw();}
+const filt=()=>`brightness(${$("bri").value}%) contrast(${$("con").value}%)`+($("inv").checked?" invert(1)":"");
+function drawImage(c,sx,sy,s,tx,ty){ // draw image region with current view transform onto context c
+  c.save();c.filter=filt();c.translate(tx,ty);c.scale(s,s);
+  if(S.img){if(S.flip){c.translate(S.W,0);c.scale(-1,1);}c.drawImage(S.img,0,0);}
+  c.restore();
+}
+function draw(){
+  const r=view.getBoundingClientRect();ctx.clearRect(0,0,r.width,r.height);
+  if(!S.W)return;
+  if(S.img)drawImage(ctx,0,0,S.view.s,S.view.tx,S.view.ty);
+  else{ctx.save();ctx.strokeStyle="rgba(255,255,255,.06)";ctx.lineWidth=1;const step=toPx(10)*S.view.s;const o=toS({x:0,y:0});for(let x=o.x%step;x<r.width;x+=step){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,r.height);ctx.stroke();}for(let y=o.y%step;y<r.height;y+=step){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(r.width,y);ctx.stroke();}ctx.restore();}
+  drawOverlay(ctx);
+}
+function seg(c,a,b,col,w=1.6,dash){if(!a||!b)return;const A=toS(a),B=toS(b);c.save();c.strokeStyle=col;c.lineWidth=w;if(dash)c.setLineDash(dash);c.beginPath();c.moveTo(A.x,A.y);c.lineTo(B.x,B.y);c.stroke();c.restore();}
+function arc(c,O,R,pts,col,w=1.8,dash,margin=.06,label){
+  if(!O||!R||!pts.length)return;const Os=toS(O),Rs=R*S.view.s;const a0=Math.atan2(pts[0].y-O.y,pts[0].x-O.x);
+  let lo=0,hi=0;for(const p of pts){let d=Math.atan2(p.y-O.y,p.x-O.x)-a0;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;lo=Math.min(lo,d);hi=Math.max(hi,d);}
+  c.save();c.strokeStyle=col;c.lineWidth=w;if(dash)c.setLineDash(dash);c.beginPath();c.arc(Os.x,Os.y,Rs,a0+lo-margin,a0+hi+margin);c.stroke();
+  if(label){const a=a0+hi+margin;c.fillStyle=col;c.font="12px 'Noto Sans TC',sans-serif";c.fillText(label,Os.x+Math.cos(a)*Rs+4,Os.y+Math.sin(a)*Rs+12);}
+  c.restore();
+}
+function ext(l,a,b){return[add(l.p,mul(l.d,a)),add(l.p,mul(l.d,b))];}
+function drawOverlay(c){
+  const p=S.pts;let g={};try{g=last?last.g:geometry();}catch(e){}
+  const W="rgba(255,255,255,.9)";
+  if(L.planes&&g.O){
+    const O=g.O,Os=toS(O);
+    const toFront=(l,pt)=>seg(c,O,pt,"rgba(255,255,255,.55)",1.2);
+    if(g.cb&&p.N)toFront(g.cb,add(g.cb.p,mul(g.cb.d,dot(sub(p.N,g.cb.p),g.cb.d))));
+    if(g.pp)toFront(g.pp,p.ANS);if(g.op)toFront(g.op,g.incMid);if(g.mp)toFront(g.mp,p.Me);
+    c.save();c.fillStyle="#fff";c.beginPath();c.arc(Os.x,Os.y,4,0,7);c.fill();c.font="bold 13px sans-serif";c.fillText("O",Os.x+6,Os.y-6);c.restore();
+  }
+  if(L.arcs&&g.O){
+    const O=g.O,pk=(...k)=>k.map(x=>p[x]).filter(Boolean);
+    arc(c,O,g.RN,pk("N","ANS","Pog","Me"),W,1.8,null,.04,"前弧");
+    arc(c,O,g.RA,pk("A","B"),"#ffd27a",1.8,null,.05,"A 弧");
+    if($("q3arc").value==="ANS")arc(c,O,g.RANS,pk("ANS","U1E"),"rgba(255,210,122,.6)",1.2,[6,4],.03,"ANS 弧");
+    if(g.RT)arc(c,O,g.Rmid||g.RT,pk("U6M"),"#3fb8d0",1.8,null,.12,"中臉弧");
+    if(g.Rmid&&Math.abs(g.Rmid-g.RT)>.5)arc(c,O,g.RT,pk("U6M"),"rgba(63,184,208,.5)",1,[4,4],.12);
+    const ps=pk("Sp");if(g.Go)ps.push(g.Go);arc(c,O,g.RP,ps,"#c7a6ff",1.8,null,.06,"後弧");
+    if(g.Go&&g.goE!=null)arc(c,O,g.RP+toPx(g.goE),[g.Go],"#c7a6ff",1.2,[5,4],.15,"年齡預期");
+  }
+  if(L.varc&&p.ANS&&p.SOr&&p.Me){
+    const r4=dist(p.ANS,p.SOr),pts=[p.Me];arc(c,p.ANS,r4,pts,"#ff9fc0",1.6,null,.16,"4 歲");arc(c,p.ANS,r4+toPx(10),pts,"#ff9fc0",1.6,null,.16,"17 歲");
+    const age=getAge();if(age!=null){const ag=Math.min(17,Math.max(4,age));arc(c,p.ANS,r4+toPx(.75*(ag-4)),pts,"#ff9fc0",1.2,[5,4],.12,f1u(age)+" 歲理想");}
+    seg(c,p.ANS,p.SOr,"rgba(255,159,192,.35)",1,[3,4]);
+  }
+  if(L.teeth){
+    if(g.u1){const [a,b]=ext(g.u1,-toPx(8),dist(p.U1A,p.U1E)+toPx(4));seg(c,g.PD&&dot(sub(g.PD,p.U1A),g.u1.d)<0?g.PD:a,b,"#ffd27a",1.3);}
+    if(g.l1){const [a,b]=ext(g.l1,-toPx(5),dist(p.L1A,p.L1E)+toPx(4));seg(c,a,b,"#7fe0a8",1.3);}
+    if(g.PD){const s=toS(g.PD);c.save();c.strokeStyle="#ffd27a";c.lineWidth=2;c.beginPath();c.arc(s.x,s.y,5,0,7);c.stroke();c.fillStyle="#ffd27a";c.font="12px sans-serif";c.fillText("PD",s.x+7,s.y+14);c.restore();}
+  }
+  if(L.growth&&g.Go){
+    seg(c,p.Ar,g.Go,"#7fe0a8",1.2,[6,4]);seg(c,g.Go,p.Me,"#7fe0a8",1.2,[6,4]);if(p.N)seg(c,g.Go,p.N,"#7fe0a8",1.2);
+    if(p.Ar&&p.Me){const s=toS(g.Go);c.save();c.fillStyle="#7fe0a8";c.beginPath();c.arc(s.x,s.y,4,0,7);c.fill();c.font="12px sans-serif";c.fillText("構建 Go",s.x+7,s.y+14);c.restore();}
+  }
+  if(L.shift){
+    if(g.mxShift&&g.pp){const u=g.pp.d,s=g.mxShift.s,a2=add(g.mxShift.ansC,mul(u,s)),p2=add(p.PNS,mul(u,s));seg(c,p2,a2,"#ffb36b",1.4,[7,4]);
+      [a2,p2].forEach((q,i)=>{const t=toS(q);c.save();c.strokeStyle="#ffb36b";c.lineWidth=2;c.beginPath();c.arc(t.x,t.y,5,0,7);c.stroke();c.fillStyle="#ffb36b";c.font="12px sans-serif";c.fillText(i?"PNS′":"ANS′",t.x+7,t.y-7);c.restore();});
+      if(p.Cr){const n={x:-u.y,y:u.x};seg(c,add(p.Cr,mul(n,-toPx(5))),add(p.Cr,mul(n,dot(sub(p2,p.Cr),n)+toPx(10))),"#ffb36b",1.2,[2,4]);}}
+    if(g.mdShift){const t=toS(g.mdShift.go2);c.save();c.strokeStyle="#7fe0a8";c.lineWidth=2;c.beginPath();c.arc(t.x,t.y,5,0,7);c.stroke();c.fillStyle="#7fe0a8";c.font="12px sans-serif";c.fillText("Go′（平移後）",t.x+7,t.y+14);c.restore();}
+  }
+  if(L.soft){
+    if(g.opt){const [a,b]=ext(g.opt,-toPx(10),dist(g.opt.p,p.SOr||g.opt.p)+toPx(30));seg(c,a,b,"rgba(143,184,255,.8)",1.2,[8,4]);const t=toS(b);c.save();c.fillStyle="#8fb8ff";c.font="12px sans-serif";c.fillText("optic plane",t.x-70,t.y-6);c.restore();}
+    if(p.Sn&&p.Ls){const l=line(p.Sn,p.Ls);seg(c,add(p.Sn,mul(l.d,-toPx(3))),add(p.Ls,mul(l.d,toPx(5))),"#ff9fc0",1.4);}
+    if(p.B&&g.mp){const n={x:g.mp.d.y,y:-g.mp.d.x};const up=n.y<0?n:mul(n,-1);seg(c,add(p.B,mul(up,toPx(6))),add(p.B,mul(up,-toPx(28))),"#7fe0a8",1.2,[3,3]);}
+  }
+  // calibration points
+  if(S.cal){S.cal.forEach(q=>{const t=toS(q);c.save();c.strokeStyle="#ff5";c.lineWidth=2;c.beginPath();c.moveTo(t.x-8,t.y);c.lineTo(t.x+8,t.y);c.moveTo(t.x,t.y-8);c.lineTo(t.x,t.y+8);c.stroke();c.restore();});}
+  // landmarks
+  for(const l of LM){const q=p[l.k];if(!q)continue;const t=toS(q),cur=l.k===S.cur;c.save();c.fillStyle=l.c;c.strokeStyle="#000";c.lineWidth=1.5;c.beginPath();c.arc(t.x,t.y,cur?5.5:4,0,7);c.fill();c.stroke();
+    if(cur){c.strokeStyle="#fff";c.lineWidth=1.5;c.beginPath();c.arc(t.x,t.y,10,0,7);c.stroke();}
+    if(L.labels){c.font="bold 12px sans-serif";c.lineWidth=3;c.strokeStyle="rgba(0,0,0,.75)";c.strokeText(l.k==="PogS"?"Pog'":l.k,t.x+7,t.y-6);c.fillStyle=l.c;c.fillText(l.k==="PogS"?"Pog'":l.k,t.x+7,t.y-6);}c.restore();}
+}
+
+// loupe
+const lp=$("loupe"),lctx=lp.getContext("2d");
+function loupe(sx,sy){if(!S.W){lp.style.display="none";return;}lp.style.display="block";const z=Math.max(S.view.s*3,1.5),I=toI(sx,sy);
+  lctx.save();lctx.fillStyle="#000";lctx.fillRect(0,0,170,170);drawImage(lctx,0,0,z,85-I.x*z,85-I.y*z);
+  lctx.strokeStyle="#ff5";lctx.lineWidth=1;lctx.beginPath();lctx.moveTo(85,70);lctx.lineTo(85,100);lctx.moveTo(70,85);lctx.lineTo(100,85);lctx.stroke();
+  // existing points in loupe
+  for(const l of LM){const q=S.pts[l.k];if(!q)continue;const x=85+(q.x-I.x)*z,y=85+(q.y-I.y)*z;if(x<0||y<0||x>170||y>170)continue;lctx.fillStyle=l.c;lctx.beginPath();lctx.arc(x,y,3,0,7);lctx.fill();}
+  lctx.restore();
+  lp.style.left=(sx>view.clientWidth-200&&sy>view.clientHeight-200)?"12px":"";lp.style.right=lp.style.left?"auto":"12px";
+}
+
+// ---------- UI ----------
+function nextUnplaced(from){const i=LM.findIndex(l=>l.k===from);for(let j=1;j<=LM.length;j++){const l=LM[(i+j)%LM.length];if(!S.pts[l.k])return l.k;}return from;}
+function renderList(){
+  let h="",gk=null;for(const l of LM){if(l.g!==gk){if(gk)h+="</ul>";gk=l.g;h+=`<div class="grp">${GROUPS[gk].n}</div><ul class="lm">`;}
+    h+=`<li class="${S.pts[l.k]?"done":""}"><button type="button" class="pick" data-k="${l.k}" aria-current="${l.k===S.cur}" style="--c:${l.c}"><span class="dot"></span><span class="ab">${l.k==="PogS"?"Pog'":l.k}</span><span>${l.n.replace(/ [A-Za-z'].*$/,"")}</span><span class="st">${S.pts[l.k]?"已點":""}</span></button></li>`;}
+  $("lmList").innerHTML=h+"</ul>";
+  const n=LM.filter(l=>S.pts[l.k]).length;$("prog").textContent=`${n} / ${LM.length}`;
+  const c=LMK[S.cur];$("lmDesc").textContent=c?`${c.n}：${c.d}`:"";
+  setPrompt();
+}
+function setPrompt(){
+  const pr=$("prompt");
+  if(!S.W){pr.innerHTML="請先上傳側顱片";return;}
+  if(S.cal){pr.innerHTML=`校正比例：請點尺上第 <b>${S.cal.length+1}</b> 點（兩點距離 ${$("calMm").value} mm）`;return;}
+  const c=LMK[S.cur];const n=LM.filter(l=>S.pts[l.k]).length;
+  pr.innerHTML=n===LM.length&&S.pts[S.cur]?`全部 ${LM.length} 點已完成，可拖曳修正。<small>結果在下方 Bottom Line 與 15 個問題。</small>`:`請點 <b>${c.k==="PogS"?"Pog'":c.k}</b>　${c.n}<small>${c.d}</small>`;
+}
+function update(){renderList();renderReport();$("calWarn").style.display=S.mmpx?"none":"block";}
+$("lmList").addEventListener("click",e=>{const b=e.target.closest(".pick");if(!b)return;S.cur=b.dataset.k;S.cal=null;renderList();draw();});
+$("delPt").onclick=()=>{delete S.pts[S.cur];update();};
+$("clearAll").onclick=()=>{if(Object.keys(S.pts).length&&!confirmClear())return;S.pts={};S.cur="N";update();};
+let clearArm=0;function confirmClear(){const now=Date.now();if(now-clearArm<3000){clearArm=0;return true;}clearArm=now;toast("再按一次「全部清除」確認");return false;}
+
+$("layers").innerHTML=LAYERS.map(([k,n])=>`<label class="chk"><input type="checkbox" data-l="${k}" ${L[k]?"checked":""}> ${n}</label>`).join("");
+$("layers").addEventListener("change",e=>{const k=e.target.dataset.l;if(k){L[k]=e.target.checked;draw();}});
+["bri","con","inv"].forEach(id=>$(id).addEventListener("input",draw));
+["sex","eIn","oMode","q3arc","q13pt"].forEach(id=>$(id).addEventListener("change",renderReport));
+$("age").addEventListener("input",renderReport);
+function ageFromDates(){const a=$("dob").value,b=$("dof").value;if(!a)return;const d1=new Date(a),d2=b?new Date(b):new Date();const y=(d2-d1)/(365.2425*864e5);if(y>0){$("age").value=y.toFixed(1);renderReport();}}
+$("dob").addEventListener("change",ageFromDates);$("dof").addEventListener("change",ageFromDates);
+$("mmpx").addEventListener("input",()=>{const v=parseFloat($("mmpx").value);S.mmpx=v>0?v:null;update();});
+$("calBtn").onclick=()=>{if(!S.W){toast("請先上傳影像");return;}S.cal=[];setPrompt();draw();};
+$("vFit").onclick=fit;
+$("vFlip").onclick=()=>{if(!S.W)return;S.flip=!S.flip;for(const k in S.pts)S.pts[k]={x:S.W-S.pts[k].x,y:S.pts[k].y};update();toast(S.flip?"已左右翻轉":"已還原方向");};
+
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),2200);}
+
+// thresholds
+function renderThr(){$("thr").innerHTML=THR_DEF.map(([k,n])=>`<label>${n}<input type="number" step="0.5" data-t="${k}" value="${T[k]}"></label>`).join("");}
+$("thr").addEventListener("input",e=>{const k=e.target.dataset.t;const v=parseFloat(e.target.value);if(k&&isFinite(v)){T[k]=v;renderReport();}});
+$("thrReset").onclick=()=>{T=Object.fromEntries(THR_DEF.map(([k,,v])=>[k,v]));renderThr();renderReport();};
+
+// image loading
+function loadFile(f){if(!f||!f.type.startsWith("image/")){toast("請選擇 JPG 或 PNG 影像");return;}const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
+  const keep=S.demo?false:(S.W===im.naturalWidth&&S.H===im.naturalHeight);
+  S.img=im;S.imgName=f.name;S.W=im.naturalWidth;S.H=im.naturalHeight;S.flip=false;S.demo=false;if(!keep){S.pts={};S.cur="N";}last=null;
+  $("empty").style.display="none";$("imgInfo").textContent=`${f.name}・${S.W} × ${S.H} 像素${keep?"・保留原點位":""}`;fit();update();};im.src=r.result;};r.readAsDataURL(f);}
+$("file").addEventListener("change",e=>loadFile(e.target.files[0]));
+view.addEventListener("dragover",e=>{e.preventDefault();view.classList.add("drop");});
+view.addEventListener("dragleave",()=>view.classList.remove("drop"));
+view.addEventListener("drop",e=>{e.preventDefault();view.classList.remove("drop");loadFile(e.dataTransfer.files[0]);});
+
+// demo landmarks (mm, origin near S; 0.1 mm/px)
+const DEMO={N:[63.9,-8.9],Sp:[-7.2,2.4],SI:[0,6],Cl:[8,-4],SOr:[58.4,-15.2],Or:[60,18],Te:[42.4,10.4],Cr:[20.5,8],ANS:[70.9,42],PNS:[22,44],A:[67,48],U1E:[71,72],U1A:[61.3,50.1],U6M:[44,67],Mo:[43,68],L1E:[69,69],L1A:[59.2,87.6],B:[62.4,85.9],Pog:[63.3,98.2],Me:[60,104],GoT:[-1.6,81.8],Ar:[-16.7,38.6],Rp:[-7.2,71.2],Sn:[86,47],Ls:[89.5,60],PogS:[74,101]};
+$("demo").onclick=()=>{S.img=null;S.demo=true;S.imgName="示範";S.W=1450;S.H=1500;S.flip=false;S.mmpx=0.1;$("mmpx").value="0.1";S.pts={};last=null;for(const k in DEMO)S.pts[k]={x:(DEMO[k][0]+45)*10,y:(DEMO[k][1]+30)*10};
+  if(!$("age").value)$("age").value="10";if(!$("sex").value)$("sex").value="F";$("empty").style.display="none";$("imgInfo").textContent="示範點位（無影像，比例 0.1 mm / 像素）";S.cur="N";fit();update();};
+
+// pointer interaction
+const ptrs=new Map();let drag=null,pinch=null;
+function hit(sx,sy){let best=null,bd=12;for(const l of LM){const q=S.pts[l.k];if(!q)continue;const t=toS(q),d=Math.hypot(t.x-sx,t.y-sy);if(d<bd){bd=d;best=l.k;}}return best;}
+cv.addEventListener("pointerdown",e=>{if(!S.W)return;cv.setPointerCapture(e.pointerId);const r=cv.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;ptrs.set(e.pointerId,{x:sx,y:sy});
+  if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),s:S.view.s,c:{x:(a.x+b.x)/2,y:(a.y+b.y)/2}};drag=null;return;}
+  const k=e.button===0&&!S.cal?hit(sx,sy):null;
+  drag={sx,sy,moved:false,k,pan:e.button!==0,tx:S.view.tx,ty:S.view.ty};if(k){S.cur=k;S.sel=k;renderList();draw();}});
+cv.addEventListener("pointermove",e=>{const r=cv.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;
+  if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:sx,y:sy});
+  if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);zoomAt(pinch.c.x,pinch.c.y,pinch.s*d/pinch.d/S.view.s);return;}
+  if(drag){const dx=sx-drag.sx,dy=sy-drag.sy;if(Math.hypot(dx,dy)>4)drag.moved=true;
+    if(drag.k&&drag.moved){S.pts[drag.k]=toI(sx,sy);renderReportThrottled();draw();}
+    else if(drag.moved&&!drag.k){S.view.tx=drag.tx+dx;S.view.ty=drag.ty+dy;draw();}}
+  if(e.pointerType==="mouse"||drag&&drag.k)loupe(sx,sy);});
+cv.addEventListener("pointerup",e=>{const r=cv.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
+  if(!drag)return;const d=drag;drag=null;
+  if(d.k){if(d.moved)update();return;}
+  if(d.moved||d.pan)return;
+  const I=toI(sx,sy);
+  if(S.cal){S.cal.push(I);if(S.cal.length===2){const px=dist(S.cal[0],S.cal[1]),m=parseFloat($("calMm").value);if(px>2&&m>0){S.mmpx=m/px;$("mmpx").value=S.mmpx.toFixed(4);toast(`比例 ${S.mmpx.toFixed(4)} mm / 像素`);}S.cal=null;update();}else{setPrompt();draw();}return;}
+  S.pts[S.cur]=I;S.sel=S.cur;const was=S.cur;S.cur=nextUnplaced(was);update();});
+cv.addEventListener("pointerleave",()=>{lp.style.display="none";});
+cv.addEventListener("contextmenu",e=>e.preventDefault());
+function zoomAt(sx,sy,k){const I=toI(sx,sy);S.view.s*=k;S.view.tx=sx-I.x*S.view.s;S.view.ty=sy-I.y*S.view.s;draw();}
+cv.addEventListener("wheel",e=>{if(!S.W)return;e.preventDefault();const r=cv.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,Math.exp(-e.deltaY*.0015));},{passive:false});
+let rrT=0;function renderReportThrottled(){const n=performance.now();if(n-rrT>60){rrT=n;renderReport();}}
+document.addEventListener("keydown",e=>{if(e.target.matches("input,select,textarea"))return;const k=S.cur,q=S.pts[k];
+  const st=e.shiftKey?5:1,mv={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[e.key];
+  if(mv&&q){e.preventDefault();S.pts[k]={x:q.x+mv[0],y:q.y+mv[1]};renderReport();}
+  else if((e.key==="Delete"||e.key==="Backspace")&&q){e.preventDefault();delete S.pts[k];update();}
+  else if(e.key==="Escape"&&S.cal){S.cal=null;setPrompt();draw();}});
+
+// export / import / copy / print
+$("exp").onclick=()=>{const o={tool:"sassouni-plus",version:1,image:{name:S.imgName,w:S.W,h:S.H},flip:S.flip,mmpx:S.mmpx,age:getAge(),dob:$("dob").value,dof:$("dof").value,sex:$("sex").value,eIn:$("eIn").checked,oMode:$("oMode").value,thresholds:T,points:S.pts};
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:"application/json"}));a.download=`sassouni-${(S.imgName||"ceph").replace(/\.[^.]+$/,"")}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
+$("imp").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const o=JSON.parse(t);if(o.tool!=="sassouni-plus")throw 0;
+  if(!S.W||(o.image&&S.img&&(o.image.w!==S.W||o.image.h!==S.H)))toast("提醒：影像尺寸和 JSON 記錄不同，點位可能對不上");
+  if(!S.W){S.W=o.image.w;S.H=o.image.h;$("empty").style.display="none";fit();}
+  S.pts=o.points||{};S.flip=!!o.flip;S.mmpx=o.mmpx||null;$("mmpx").value=S.mmpx||"";$("age").value=o.age??"";$("dob").value=o.dob||"";$("dof").value=o.dof||"";$("sex").value=o.sex||"";$("eIn").checked=!!o.eIn;$("oMode").value=o.oMode||"ls";
+  if(o.thresholds)T=Object.assign(Object.fromEntries(THR_DEF.map(([k,,v])=>[k,v])),o.thresholds);renderThr();S.cur=nextUnplaced("Rp");update();toast("已匯入點位");}catch(_){toast("這不是 Sassouni Plus 的點位檔");}});e.target.value="";});
+$("copy").onclick=()=>{navigator.clipboard.writeText(reportText()).then(()=>toast("報告文字已複製"),()=>toast("無法存取剪貼簿"));};
+function snapshot(){try{const off=document.createElement("canvas"),k=Math.min(1,1600/Math.max(S.W,1));off.width=S.W*k;off.height=S.H*k;const c=off.getContext("2d");c.fillStyle="#15191b";c.fillRect(0,0,off.width,off.height);const sv=S.view;S.view={s:k,tx:0,ty:0};drawImage(c,0,0,k,0,0);drawOverlay(c);S.view=sv;$("printImg").src=off.toDataURL("image/jpeg",.9);}catch(e){console.error(e);}}
+window.addEventListener("beforeprint",snapshot);
+$("print").onclick=()=>{snapshot();setTimeout(()=>window.print(),50);};
+
+new ResizeObserver(()=>{resize();}).observe(view);
+renderThr();update();
+</script>
+</body>
+</html>
