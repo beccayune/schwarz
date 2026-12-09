@@ -150,7 +150,7 @@ details summary{cursor:pointer;font-weight:700}
       <div id="layers"></div>
       <div class="grid2" style="margin-top:6px">
         <label class="fld">第 3 項參考弧<select id="q3arc"><option value="ANS">ANS 弧（O–ANS）</option><option value="A">A 弧（O–A）</option></select></label>
-        <label class="fld">第 13 項頦前點<select id="q13pt"><option value="PogS">軟組織 Pog'</option><option value="Pog">骨性 Pog</option></select></label>
+        <label class="fld">第 13 項頦前點<select id="q13pt"><option value="Pog">骨性 Pog</option><option value="PogS">軟組織 Pog'</option></select></label>
         <label class="fld">O 點求法<select id="oMode"><option value="ls">四平面最接近交點（最小平方）</option><option value="cbmp">顱底平行面 × 下顎平面交點</option></select></label>
       </div>
     </section>
@@ -168,7 +168,7 @@ details summary{cursor:pointer;font-weight:700}
   <section><h2>15 個問題 <small>綠：正常　黃：傾向　紅：偏離　灰：缺點位</small></h2><div class="qs" id="qs"></div></section>
   <section class="noprint">
     <details><summary>判讀門檻（可調整）</summary>
-      <p class="note">第 13 項的 6–9 mm 常模來自骨性 Pog；改用軟組織 Pog' 時請一併調整門檻。預設值來自 Sassouni Plus 影片摘要（Ohlendorf／Beistle）與 zCeph 的 Sassouni Plus 說明。標「容許」的項目原始資料沒有寫明範圍，是先暫定的值，請依您的臨床習慣調整。調整只存在這個頁面，可隨點位 JSON 一起匯出。</p>
+      <p class="note">第 13 項的 6–9 mm 常模是骨性 Pog；若改用軟組織 Pog'，請一併調整門檻。預設值來自 Sassouni Plus 影片摘要（Ohlendorf／Beistle）與 zCeph 的 Sassouni Plus 說明。標「容許」的項目原始資料沒有寫明範圍，是先暫定的值，請依您的臨床習慣調整。調整只存在這個頁面，可隨點位 JSON 一起匯出。</p>
       <div class="thr" id="thr"></div>
       <div class="row" style="margin-top:10px"><button type="button" id="thrReset">恢復預設</button></div>
     </details>
@@ -183,10 +183,10 @@ details summary{cursor:pointer;font-weight:700}
         <li>中臉弧校正：ANS 在前弧後方時，中臉弧半徑同步減少相同距離；第二乳臼齒仍在時，臼齒位置加計 2 mm leeway 再判讀。</li>
         <li>構建 gonion：下顎枝後緣切線（Ar–Rp）與下顎平面的交點。生長方向角以 N–構建 gonion 線分成上角（對下顎枝切線）與下角（對下顎平面）。</li>
         <li>Optic plane：眶上平面（Cl–SOr）與 Sp–Or 線的角平分線（Sassouni 1958）。上門牙角度與上唇角度量的是後下方的夾角。</li>
-        <li>上顎位置：沿上門牙長軸找與腭平面的交點（Palatal Division，PD），沿腭平面把 ANS 校正到 PD 前方 13 mm，再沿腭平面平移上顎，使校正後的 ANS 落在前弧上。平移後的 PNS 對「篩板垂直線」（過 Cr、垂直腭平面，此為本工具的假設）判讀後段長度。</li>
+        <li>上顎位置：沿上門牙長軸找與腭平面的交點（Palatal Division，PD），沿腭平面把 ANS 校正到 PD 前方 13 mm，再沿腭平面平移上顎，使校正後的 ANS 落在前弧上。平移後的 PNS 對「篩板垂直線」（過 Cr、垂直腭平面）判讀後段長度。</li>
         <li>下顎平移：沿下顎平面平移下顎，使 Pog 落在前弧，再看構建 gonion 對後弧的年齡預期位置。</li>
         <li>Gonion 年齡預期位置：4 到 17 歲為後弧前方 6 − 0.75 ×（年齡 − 4）mm（12 歲在弧上）；18 歲以上男性後弧後方 6 mm、女性 4 mm。</li>
-        <li>第 13 項預設使用軟組織頦前點 Pog'（依您的決定），可在「圖層」改成骨性 Pog；zCeph 與其他 Sassouni Plus 資料用的是骨性 Pog，6–9 mm 的常模也是骨性的，用軟組織時數值通常會比較大。第 14 項使用骨性 Pog。</li>
+        <li>第 13、14 項都使用骨性 Pog（6–9 mm 常模為骨性）。第 13 項可在「圖層」改成軟組織 Pog'，數值通常會比較大，需另訂門檻。</li>
       </ul>
     </details>
   </section>
@@ -214,14 +214,14 @@ const LM=[
  ["L1E","md","下門牙切端","最前方下正中門牙的切端。"],
  ["L1A","md","下門牙根尖","同一顆下門牙的根尖。"],
  ["B","md","B 點","下顎齒槽前緣最凹點。"],
- ["Pog","md","骨性頦前點 Pog","骨性頦部最前點（第 14 項用）。"],
+ ["Pog","md","骨性頦前點 Pog","骨性頦部最前點（第 13、14 項用）。"],
  ["Me","md","頦下點 Menton","骨性頦部最低點。"],
  ["GoT","md","下顎下緣後切點","下顎下緣靠近下顎角的切點，與 Me 連成下顎平面。"],
  ["Ar","md","下顎枝後緣上切點","下顎枝後緣切線的上方點（可用 Articulare）。"],
  ["Rp","md","下顎枝後緣下切點","下顎枝後緣切線靠近下顎角的點。"],
  ["Sn","st","鼻下點 Subnasale","鼻小柱與上唇交會點。"],
  ["Ls","st","上唇最前點","上唇最突出點。"],
- ["PogS","st","軟組織頦前點 Pog'","軟組織頦部最前點（第 13 項用）。"]
+ ["PogS","st","軟組織頦前點 Pog'","軟組織頦部最前點（選填，第 13 項改用軟組織時才需要）。"]
 ].map(([k,g,n,d])=>({k,g,n,d,c:GROUPS[g].c}));
 const LMK=Object.fromEntries(LM.map(l=>[l.k,l]));
 
