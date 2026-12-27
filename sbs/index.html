@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SBS 枕骨與蝶骨描繪</title>
+<meta name="description" content="在側顱片上手動描出枕骨與蝶骨，量測兩骨在蝶枕軟骨結合處的相對角度、錯位與間隙。影像只在瀏覽器內處理。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Same family as the Schwarz page: porcelain panel, charcoal viewer, quiet clinical type */
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ec,#111416);--panel:light-dark(#ffffff,#1a1f22);--ink:light-dark(#1b2124,#e8ebe9);--mute:light-dark(#646b70,#98a1a5);--line:light-dark(#e0ddd5,#2b3236);--view:#15191b;--meas:#3fb8d0;--gap:#e0563a;--warn:#d9a02b;--ok:#3aa76d;--soft:light-dark(#f7f5f1,#20262a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+header{padding:14px max(2vw,16px) 10px;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline}
+h1{font-size:24px;line-height:1.1;margin:0;font-weight:700}
+header p{margin:0;color:var(--mute);font-size:14px}
+header a{color:var(--mute);font-size:14px;margin-left:auto}
+main{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(340px,1fr);gap:14px;padding:0 max(2vw,16px) 14px}
+#view{position:relative;background:var(--view);border-radius:10px;overflow:hidden;height:calc(100vh - 80px);min-height:480px;touch-action:none;user-select:none}
+#view canvas#cv{display:block;width:100%;height:100%;cursor:crosshair}
+#view.drop{outline:3px dashed var(--meas);outline-offset:-8px}
+.hud{position:absolute;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;pointer-events:none}
+.prompt{background:rgba(10,12,14,.8);color:#fff;padding:9px 13px;border-radius:8px;font-size:15px;max-width:min(560px,100%)}
+.prompt b{color:#ffd27a;font-weight:500}
+.prompt small{display:block;color:#c3cacd;font-size:13px;margin-top:2px}
+.vbtns{margin-left:auto;display:flex;gap:6px;pointer-events:auto;flex-wrap:wrap}
+.vbtns button{background:rgba(10,12,14,.8);color:#fff;border:1px solid #3a4246;min-height:36px}
+#loupe{position:absolute;right:12px;bottom:12px;width:170px;height:170px;border-radius:50%;border:2px solid #fff;background:#000;display:none;pointer-events:none}
+.empty{position:absolute;inset:0;display:grid;place-items:center;color:#c9d0d3;text-align:center;padding:24px;pointer-events:none}
+.empty div{max-width:420px}
+aside{display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - 80px);overflow:auto;padding-right:2px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+h2{font-size:16px;margin:0 0 10px;font-weight:700;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+h2 small{font-weight:400;color:var(--mute);font-size:13px}
+button,.file{font:inherit;font-size:15px;min-height:42px;padding:0 13px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
+button:focus-visible,.file:focus-within,select:focus-visible,input:focus-visible{outline:2px solid var(--meas);outline-offset:2px}
+button.pri,.file{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.file{display:inline-flex;align-items:center;position:relative}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.meta{color:var(--mute);font-size:13px;margin:8px 0 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fld{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+select,input[type=number],input[type=date]{font:inherit;font-size:16px;min-height:42px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:100%}
+input[type=range]{width:100%}
+label.chk{display:flex;gap:8px;align-items:center;min-height:34px;font-size:14px}
+label.chk input{width:18px;height:18px}
+.warnbox{background:light-dark(#fff4e0,#3a2e17);border:1px solid var(--warn);border-radius:8px;padding:8px 10px;font-size:13px;margin-top:8px}
+ul.lm{list-style:none;margin:0;padding:0;display:grid;gap:1px}
+ul.lm li{display:flex;align-items:center;gap:4px}
+ul.lm .pick{flex:1;display:flex;gap:9px;align-items:center;text-align:left;background:transparent;border:1px solid transparent;min-height:36px;padding:0 8px;font-size:14px}
+ul.lm .pick[aria-current=true]{border-color:var(--ink);background:var(--soft)}
+ul.lm .dot{width:11px;height:11px;border-radius:50%;flex:none;border:2px solid var(--c)}
+ul.lm .done .dot{background:var(--c)}
+ul.lm .ab{font-weight:700;min-width:44px}
+ul.lm .st{margin-left:auto;color:var(--mute);font-size:12px}
+.grp{font-size:13px;color:var(--mute);margin:8px 0 2px}
+.desc{font-size:13px;color:var(--mute);margin:6px 2px 0;min-height:2.6em}
+#report{padding:0 max(2vw,16px) 40px;display:grid;gap:14px}
+.bl h2{font-size:20px}
+.concl{font-size:17px;line-height:1.6;margin:0 0 12px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+thead th{font-size:13px;color:var(--mute);font-weight:500}
+td.v{white-space:nowrap;font-weight:700}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:13px;font-weight:500;white-space:nowrap}
+.s-ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:light-dark(#1d6b43,#7fd8a6)}
+.s-warn{background:color-mix(in srgb,var(--warn) 22%,transparent);color:light-dark(#7a5300,#f3c66a)}
+.s-bad{background:color-mix(in srgb,var(--gap) 20%,transparent);color:light-dark(#a3301a,#ff9b85)}
+.s-na{background:var(--soft);color:var(--mute)}
+.qs{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px}
+.q{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--panel);border-left:5px solid var(--line)}
+.q.ok{border-left-color:var(--ok)}.q.warn{border-left-color:var(--warn)}.q.bad{border-left-color:var(--gap)}
+.q h3{margin:0 0 6px;font-size:15px;display:flex;gap:8px;align-items:baseline}
+.q h3 .n{color:var(--mute);font-weight:500}
+.q .val{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;margin:2px 0}
+.q .norm{font-size:13px;color:var(--mute)}
+.q p{margin:6px 0 0;font-size:14px}
+.q p.tx{background:var(--soft);border-radius:6px;padding:6px 8px}
+.q p.how{font-size:12px;color:var(--mute)}
+ul.opts{margin:6px 0 0;padding-left:20px}
+ul.opts li{margin:3px 0}
+details summary{cursor:pointer;font-weight:700}
+.thr{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:10px}
+.thr label{font-size:13px;color:var(--mute);display:grid;gap:2px}
+.thr input{min-height:36px;font-size:15px}
+#toast{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;background:#fff;color:#111;padding:8px 12px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+.note{font-size:13px;color:var(--mute)}
+#printImg{display:none}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}#view{height:64vh;min-height:380px}aside{max-height:none}.qs{grid-template-columns:1fr}}
+@media print{
+  header a,main aside,#view .hud,#loupe,.noprint{display:none!important}
+  main{display:block;padding:0}#view{display:none}
+  #printImg{display:block;max-width:100%;max-height:60vh;margin:0 auto 12px;border-radius:6px}
+  body{background:#fff;color:#000;font-size:12px}
+  .q{break-inside:avoid}.qs{grid-template-columns:1fr 1fr}
+  section{border-color:#ccc}
+}
+/* SBS page additions */
+.guide{display:grid;grid-template-columns:minmax(320px,1fr) minmax(320px,1fr);gap:18px;align-items:start}
+.guide svg{width:100%;height:auto;background:var(--view);border-radius:10px;display:block}
+.guide td:first-child{font-weight:700;white-space:nowrap}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+button[aria-pressed=true]{background:var(--meas);color:#06242b;border-color:var(--meas)}
+@media(max-width:900px){.guide{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header><h1>SBS 枕骨與蝶骨描繪</h1><p>在側顱片上手動描出兩塊骨頭，量它們的相對角度與錯位</p><a href="../sassouni/">← Sassouni Plus 分析</a></header>
+<main>
+  <div id="view">
+    <canvas id="cv"></canvas>
+    <div class="empty" id="empty"><div><p style="font-size:17px;margin:0 0 6px">把側顱片（JPG、PNG）拖到這裡，或用右側「上傳側顱片」</p><p style="margin:0;font-size:14px;color:#9aa3a7">病人臉朝右。影像只在您的瀏覽器裡讀取，不會上傳到任何伺服器。第一次使用可以先按「載入示範點」。</p></div></div>
+    <div class="hud"><div class="prompt" id="prompt"></div>
+      <div class="vbtns"><button type="button" id="vZoom">放大描繪處</button><button type="button" id="vFit">看全片</button><button type="button" id="vFlip">左右翻轉</button></div></div>
+    <canvas id="loupe" width="170" height="170"></canvas>
+    <div id="toast"></div>
+  </div>
+  <aside>
+    <section>
+      <h2>影像與比例</h2>
+      <div class="row"><label class="file">上傳側顱片<input type="file" id="file" accept="image/*"></label><button type="button" id="demo">載入示範點</button></div>
+      <p class="meta" id="imgInfo">尚未載入影像</p>
+      <div class="grid2" style="margin-top:10px">
+        <label class="fld">亮度<input type="range" id="bri" min="40" max="220" value="100"></label>
+        <label class="fld">對比<input type="range" id="con" min="40" max="300" value="100"></label>
+      </div>
+      <label class="chk"><input type="checkbox" id="inv"> 負片（黑白反轉）</label>
+      <div class="grid2" style="margin-top:10px">
+        <label class="fld">尺上兩點的實際距離（mm）<input type="number" id="calMm" value="10" step="0.5" min="1" inputmode="decimal"></label>
+        <label class="fld">比例（mm / 像素）<input type="number" id="mmpx" step="0.0001" min="0.001" inputmode="decimal" placeholder="未校正"></label>
+      </div>
+      <div class="row" style="margin-top:8px"><button type="button" id="calBtn">點尺上兩點校正</button></div>
+      <div class="warnbox" id="calWarn">尚未校正比例。角度和百分比仍可使用，距離不會顯示 mm。</div>
+    </section>
+    <section>
+      <h2>標記點 <small id="prog"></small></h2>
+      <div id="lmList"></div>
+      <p class="desc" id="lmDesc"></p>
+      <div class="row" style="margin-top:6px"><button type="button" id="delPt">清除此點</button><button type="button" id="clearAll">全部清除</button></div>
+      <p class="meta">點完會自動跳下一個。已點的點可以拖曳，也可用方向鍵微調。滾輪縮放，拖曳空白處平移。</p>
+    </section>
+    <section>
+      <h2>自由手描（選用）</h2>
+      <div class="row"><button type="button" data-pen="occ" aria-pressed="false">描枕骨</button><button type="button" data-pen="sph" aria-pressed="false">描蝶骨</button><button type="button" id="undo">復原一筆</button></div>
+      <p class="meta">可以先沿著看到的骨緣畫線，再放標記點。手描線只供對照，不參與計算。再按一次按鈕就停止手描。</p>
+    </section>
+    <section>
+      <h2>圖層</h2>
+      <div id="layers"></div>
+    </section>
+    <section>
+      <h2>存檔</h2>
+      <div class="row"><button type="button" id="copy">複製報告文字</button><button type="button" id="print">列印 / PDF</button></div>
+      <div class="row" style="margin-top:8px"><button type="button" id="exp">匯出描繪 JSON</button><label class="file" style="background:var(--soft);color:var(--ink);border-color:var(--line)">匯入描繪 JSON<input type="file" id="imp" accept=".json,application/json"></label></div>
+      <p class="meta">JSON 含點位、手描線、比例和影像檔名，不含影像。檔名若有病人姓名，請先改名再上傳。</p>
+    </section>
+  </aside>
+</main>
+<div id="report">
+  <img id="printImg" alt="描圖">
+  <section><h2>枕骨與蝶骨的相對關係</h2><div id="warn"></div><div class="cards" id="cards"></div>
+    <p class="note" style="margin:12px 0 0">目前只列出量測值，不自動判定 flexion 或 extension，因為還沒有設定判讀標準。</p></section>
+  <section class="noprint"><h2>點位怎麼找</h2>
+    <div class="guide">
+      <div><svg id="guideSvg" viewBox="-42 -26 78 74" role="img" aria-label="枕骨與蝶骨標記點示意圖，臉朝右"></svg><p class="meta">示意圖，非實際比例。臉朝右，上方為顱腔側，下方為頸部與咽部側。</p></div>
+      <div>
+        <table><thead><tr><th>點</th><th>位置</th></tr></thead><tbody id="defs"></tbody></table>
+        <ul class="note" style="padding-left:20px">
+          <li>先找斜坡（clivus）的顱腔側骨緣，沿著它往前上方走，看到一條橫過骨頭的透亮線就是軟骨結合處。線的後下方是枕骨，前上方是蝶骨。</li>
+          <li>Sa1 點在蝶鞍後方，目前取鞍背頂端。Sa2 取蝶骨體下緣往前的一點，沒有固定的解剖標記。每張片要選同樣的位置，否則蝶骨軸和兩骨軸夾角會跟著變。</li>
+          <li>軟骨結合處會在青春期癒合，癒合後透亮線會消失，Bs 和 Ss 就無法可靠分開，錯位和間隙不宜解讀。</li>
+          <li>這個區域常和耳部、乳突的影像重疊，建議調高對比並放大後再點。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+  <section class="noprint"><details><summary>量測定義</summary>
+    <ul class="note" style="padding-left:20px;margin:8px 0 0">
+      <li>枕骨軸：Bs1–Bs2 中點到 Ba。蝶骨軸：Ss1–Ss2 中點到 Sa1–Sa2 中點。</li>
+      <li>斜坡骨緣夾角：Bs1 到 Ba 與 Ss1 到 Sa1 兩條顱腔側骨緣，在頸部側所夾的角。180° 代表兩段斜坡平行，角度越小，向上凸的彎曲越明顯。不受 Sa2 影響。</li>
+      <li>兩骨軸下方夾角：兩軸方向在頸部側所夾的角。180° 代表兩軸平行成一直線，角度越小，向上凸的彎曲越明顯。</li>
+      <li>接合面夾角：Bs1–Bs2 與 Ss1–Ss2 兩條線的夾角。正值代表往顱腔側張開，負值代表往頸部側張開。</li>
+      <li>錯位：蝶骨接合面中點相對枕骨接合面中點，沿接合面平均方向的位移。正值代表蝶骨偏顱腔側。百分比以枕骨接合面長度（Bs1–Bs2）為 100%。</li>
+      <li>間隙：垂直於接合面平均方向的距離，在顱腔側（Bs1 到 Ss1）和頸部側（Bs2 到 Ss2）各量一次。</li>
+      <li>點位誤差影響：假設七個點在水平與垂直方向各有 0.5 mm 的獨立誤差，估算量測值的標準差。需要先校正比例。</li>
+    </ul></details></section>
+</div>
+<script>
+"use strict";
+// ---------- landmark definitions (array order = clicking order) ----------
+const GROUPS={occ:{n:"枕骨（三點）",c:"#7fe0a8"},sph:{n:"蝶骨（四點，前方不封閉）",c:"#ffd27a"}};
+const LM=[
+ ["Ba","occ","顱底點 Basion","枕骨大孔前緣的最下點，斜坡的末端。"],
+ ["Bs1","occ","枕骨接合面，顱腔側","枕骨在軟骨結合處的邊緣，靠顱腔（cranial）的角。"],
+ ["Bs2","occ","枕骨接合面，頸部側","同一條邊緣，靠頸部（cervical）與咽部的角。"],
+ ["Ss1","sph","蝶骨接合面，顱腔側","蝶骨在軟骨結合處的邊緣，靠顱腔的角，與 Bs1 相對。"],
+ ["Ss2","sph","蝶骨接合面，頸部側","同一條邊緣，靠頸部與咽部的角，與 Bs2 相對。"],
+ ["Sa1","sph","蝶鞍後方，顱腔側","蝶鞍後方、鞍背（dorsum sellae）頂端。Ss1 到 Sa1 就是斜坡的蝶骨段。"],
+ ["Sa2","sph","蝶骨前方，頸部側","蝶骨體下緣往前的一點。"]
+].map(([k,g,n,d])=>({k,g,n,d,c:GROUPS[g].c}));
+const LMK=Object.fromEntries(LM.map(l=>[l.k,l]));
+// outlines: occiput is a closed triangle, sphenoid stays open between Sa1 and Sa2
+const SHAPE={occ:{path:["Ba","Bs1","Bs2"],closed:true},sph:{path:["Sa1","Ss1","Ss2","Sa2"],closed:false}};
+
+// ---------- state ----------
+const S={img:null,imgName:"",W:0,H:0,pts:{},strokes:[],pen:null,cur:"Ba",mmpx:null,flip:false,view:{s:1,tx:0,ty:0},cal:null,demo:false};
+const LAYERS=[["shape","枕骨與蝶骨輪廓",true],["axes","兩骨軸與夾角",true],["pen","自由手描線",true],["labels","標記點名稱",true]];
+const L=Object.fromEntries(LAYERS.map(([k,,v])=>[k,v]));
+const $=id=>document.getElementById(id);
+const cv=$("cv"),ctx=cv.getContext("2d"),view=$("view");
+
+// ---------- geometry (image coordinates, y down, face to the right) ----------
+const sub=(a,b)=>({x:a.x-b.x,y:a.y-b.y}),add=(a,b)=>({x:a.x+b.x,y:a.y+b.y}),mul=(a,k)=>({x:a.x*k,y:a.y*k}),mid=(a,b)=>mul(add(a,b),.5);
+const dot=(a,b)=>a.x*b.x+a.y*b.y,crs=(a,b)=>a.x*b.y-a.y*b.x,len=a=>Math.hypot(a.x,a.y),dist=(a,b)=>len(sub(a,b));
+const nrm=a=>{const l=len(a)||1;return{x:a.x/l,y:a.y/l}};
+const DEG=180/Math.PI,wrap=a=>((a%360)+540)%360-180;
+// angle from the sphenoid direction s to the occiput direction o, swept through the cervical side
+const under=(o,s)=>((Math.atan2(o.y,o.x)-Math.atan2(s.y,s.x))*DEG+720)%360;
+function measure(p){
+  const m={};
+  if(p.Ba&&p.Bs1&&p.Bs2)m.occ={from:mid(p.Bs1,p.Bs2),to:p.Ba};
+  if(p.Ss1&&p.Ss2&&p.Sa1&&p.Sa2)m.sph={from:mid(p.Ss1,p.Ss2),to:mid(p.Sa1,p.Sa2)};
+  if(m.occ&&m.sph)m.axis=under(sub(m.occ.to,m.occ.from),sub(m.sph.to,m.sph.from));
+  if(p.Ba&&p.Bs1&&p.Ss1&&p.Sa1)m.clivus=under(sub(p.Ba,p.Bs1),sub(p.Sa1,p.Ss1));
+  if(p.Bs1&&p.Bs2&&p.Ss1&&p.Ss2){
+    const fo=sub(p.Bs1,p.Bs2),fs=sub(p.Ss1,p.Ss2),u=nrm(add(nrm(fo),nrm(fs))); // u: cervical -> cranial
+    const n={x:-u.y,y:u.x}; // from occiput towards sphenoid when the face is to the right
+    const tilt=v=>Math.atan2(dot(v,n),dot(v,u))*DEG,d=sub(mid(p.Ss1,p.Ss2),mid(p.Bs1,p.Bs2));
+    m.face=wrap(tilt(fs)-tilt(fo));m.off=dot(d,u);m.offPct=m.off/len(fo)*100;
+    m.gapCr=dot(sub(p.Ss1,p.Bs1),n);m.gapCe=dot(sub(p.Ss2,p.Bs2),n);m.lenO=len(fo);m.lenS=len(fs);
+  }
+  return m;
+}
+// standard deviation of a measurement for independent errors of e pixels on each coordinate
+function spread(p,key,e){let v=0;for(const l of LM){if(!p[l.k])continue;for(const ax of["x","y"]){
+  const f=s=>measure({...p,[l.k]:{...p[l.k],[ax]:p[l.k][ax]+s*e}})[key];const d=wrap(f(1)-f(-1))/2;v+=d*d;}}return Math.sqrt(v);}
+function checks(p,m){
+  const w=[],three=p.Ba&&p.Bs1&&p.Bs2,four=p.Ss1&&p.Ss2&&p.Sa1&&p.Sa2;
+  if(three&&four&&m.sph.to.x<p.Ba.x)return["蝶骨在枕骨左側，影像可能是臉朝左。請按「左右翻轉」。"];
+  if(three&&crs(sub(p.Bs1,p.Ba),sub(p.Bs2,p.Ba))<=0)w.push("Bs1 和 Bs2 可能點反了：Bs1 應在顱腔側，Bs2 在頸部側。");
+  if(four){const ax=sub(m.sph.to,m.sph.from);
+    if(crs(ax,sub(p.Ss2,p.Ss1))<=0)w.push("Ss1 和 Ss2 可能點反了：Ss1 應在顱腔側，Ss2 在頸部側。");
+    if(crs(ax,sub(p.Sa2,p.Sa1))<=0)w.push("Sa1 和 Sa2 可能點反了：Sa1 應在顱腔側，Sa2 在頸部側。");}
+  if(!w.length&&(m.gapCr<0||m.gapCe<0))w.push("枕骨和蝶骨的接合面有重疊，請放大確認 Bs 和 Ss 各在透亮線的哪一側。");
+  return w;
+}
+
+// ---------- report ----------
+const sg=(v,d=1)=>{const r=v.toFixed(d);return Number(r)===0?(0).toFixed(d):v>0?"+"+r:r;};
+const mm=(v,signed)=>S.mmpx?(signed?sg(v*S.mmpx):(v*S.mmpx).toFixed(1))+" mm":null;
+function rows(){
+  const p=S.pts,m=measure(p),e=S.mmpx?.5/S.mmpx:null,err=(k)=>e?`點位誤差影響約 ± ${spread(p,k,e).toFixed(1)}°`:"";
+  const need=(...k)=>"還缺 "+k.filter(x=>!p[x]).join("、"),f=["Bs1","Bs2","Ss1","Ss2"];
+  const has=m.face!=null;
+  return[
+    {t:"斜坡骨緣夾角",v:m.clivus!=null?m.clivus.toFixed(1)+"°":null,s:m.clivus!=null?"180° 為一直線，小於 180° 向上凸，大於 180° 向上凹":need("Ba","Bs1","Ss1","Sa1"),e:m.clivus!=null?err("clivus"):""},
+    {t:"兩骨軸下方夾角",v:m.axis!=null?m.axis.toFixed(1)+"°":null,s:m.axis!=null?"180° 為一直線，越小代表向上凸越明顯":need(...LM.map(l=>l.k)),e:m.axis!=null?err("axis"):""},
+    {t:"接合面夾角",v:has?sg(m.face)+"°":null,s:has?(Math.abs(m.face)<.05?"兩接合面平行":m.face>0?"往顱腔側張開":"往頸部側張開"):need(...f),e:has?err("face"):""},
+    {t:"蝶骨相對枕骨的錯位",v:has?(mm(m.off,true)?mm(m.off,true)+`（${sg(m.offPct,0)}%）`:sg(m.offPct,0)+"%"):null,s:has?(Math.abs(m.offPct)<.5?"兩中點對齊":m.off>0?"蝶骨偏顱腔側":"蝶骨偏頸部側"):need(...f),e:has?"百分比以 Bs1–Bs2 長度為 100%":""},
+    {t:"接合處間隙",v:has?(S.mmpx?`${mm(m.gapCr)} / ${mm(m.gapCe)}`:`${(m.gapCr/m.lenO*100).toFixed(0)}% / ${(m.gapCe/m.lenO*100).toFixed(0)}%`):null,s:has?"顱腔側 / 頸部側":need(...f),e:has&&!S.mmpx?"百分比以 Bs1–Bs2 長度為 100%":""},
+    {t:"接合面長度",v:has?(S.mmpx?`${mm(m.lenO)} / ${mm(m.lenS)}`:`1 : ${(m.lenS/m.lenO).toFixed(2)}`):null,s:has?"枕骨 Bs1–Bs2 / 蝶骨 Ss1–Ss2":need(...f),e:""}
+  ];
+}
+function renderReport(){
+  $("cards").innerHTML=rows().map(r=>`<div class="q"><h3>${r.t}</h3><div class="val">${r.v||"—"}</div><div class="norm">${r.s}</div>${r.e?`<p class="how">${r.e}</p>`:""}</div>`).join("");
+  $("warn").innerHTML=checks(S.pts,measure(S.pts)).map(w=>`<div class="warnbox" style="margin:0 0 10px">${w}</div>`).join("");
+  draw();
+}
+function reportText(){
+  const w=checks(S.pts,measure(S.pts));
+  return"SBS 枕骨與蝶骨相對關係（手動描點）\n"+rows().map(r=>`- ${r.t}：${r.v?`${r.v}，${r.s}${r.e?`（${r.e}）`:""}`:r.s}`).join("\n")+(w.length?"\n注意：\n"+w.map(x=>"- "+x).join("\n"):"")+"\n未自動判定 flexion / extension。\n";
+}
+
+// ---------- canvas ----------
+const toS=p=>({x:p.x*S.view.s+S.view.tx,y:p.y*S.view.s+S.view.ty});
+const toI=(x,y)=>({x:(x-S.view.tx)/S.view.s,y:(y-S.view.ty)/S.view.s});
+function frame(x0,y0,w,h,k){const r=view.getBoundingClientRect(),s=Math.min(r.width/w,r.height/h)*k;S.view={s,tx:r.width/2-(x0+w/2)*s,ty:r.height/2-(y0+h/2)*s};draw();}
+function fit(){if(S.W)frame(0,0,S.W,S.H,.95);}
+function zoomToTrace(){const a=[...Object.values(S.pts),...S.strokes.flatMap(s=>s.p)];if(a.length<2){toast("至少要有兩個點才能放大");return;}
+  const xs=a.map(q=>q.x),ys=a.map(q=>q.y),x=Math.min(...xs),y=Math.min(...ys);frame(x,y,Math.max(Math.max(...xs)-x,20),Math.max(Math.max(...ys)-y,20),.6);}
+function resize(){const r=view.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);draw();}
+const filt=()=>`brightness(${$("bri").value}%) contrast(${$("con").value}%)`+($("inv").checked?" invert(1)":"");
+function drawImage(c,s,tx,ty){if(!S.img)return;c.save();c.filter=filt();c.translate(tx,ty);c.scale(s,s);if(S.flip){c.translate(S.W,0);c.scale(-1,1);}c.drawImage(S.img,0,0);c.restore();}
+function draw(){const r=view.getBoundingClientRect();ctx.clearRect(0,0,r.width,r.height);if(!S.W)return;drawImage(ctx,S.view.s,S.view.tx,S.view.ty);drawOverlay(ctx);}
+function poly(c,pts,col,w,dash,closed){if(pts.length<2)return;c.save();c.strokeStyle=col;c.lineWidth=w;c.lineJoin=c.lineCap="round";if(dash)c.setLineDash(dash);c.beginPath();pts.forEach((q,i)=>{const t=toS(q);i?c.lineTo(t.x,t.y):c.moveTo(t.x,t.y);});if(closed)c.closePath();c.stroke();c.restore();}
+function drawOverlay(c){
+  const p=S.pts,m=measure(p);
+  if(L.pen)for(const s of S.strokes)poly(c,s.p,GROUPS[s.g].c,1.5,[2,4]);
+  if(L.shape)for(const g in SHAPE){const {path,closed}=SHAPE[g],n=path.length;
+    if(path.every(k=>p[k])){c.save();c.globalAlpha=.14;c.fillStyle=GROUPS[g].c;c.beginPath();path.forEach((k,i)=>{const t=toS(p[k]);i?c.lineTo(t.x,t.y):c.moveTo(t.x,t.y);});c.fill();c.restore();}
+    for(let i=0;i<(closed?n:n-1);i++){const a=p[path[i]],b=p[path[(i+1)%n]];if(a&&b)poly(c,[a,b],GROUPS[g].c,2);}}
+  if(L.axes){for(const g of["occ","sph"])if(m[g])poly(c,[m[g].from,m[g].to],"#fff",1.3,[7,4]);
+    if(m.axis!=null&&m.axis>0){const o=toS(mid(m.occ.from,m.sph.from)),a=Math.atan2(m.sph.to.y-m.sph.from.y,m.sph.to.x-m.sph.from.x),h=a+m.axis/DEG/2,R=dist(o,toS(p.Bs2))+55;
+      c.save();c.strokeStyle="#3fb8d0";c.lineWidth=2;c.beginPath();c.arc(o.x,o.y,30,a,a+m.axis/DEG);c.stroke();tag(c,m.axis.toFixed(1)+"°",o.x+Math.cos(h)*R,o.y+Math.sin(h)*R,"#7fdcef","center");c.restore();}}
+  if(S.cal)S.cal.forEach(q=>{const t=toS(q);c.save();c.strokeStyle="#ff5";c.lineWidth=2;c.beginPath();c.moveTo(t.x-8,t.y);c.lineTo(t.x+8,t.y);c.moveTo(t.x,t.y-8);c.lineTo(t.x,t.y+8);c.stroke();c.restore();});
+  for(const l of LM){const q=p[l.k];if(!q)continue;const t=toS(q),cur=l.k===S.cur;c.save();c.fillStyle=l.c;c.strokeStyle="#000";c.lineWidth=1.5;c.beginPath();c.arc(t.x,t.y,cur?5:3.5,0,7);c.fill();c.stroke();
+    if(cur){c.strokeStyle="#fff";c.beginPath();c.arc(t.x,t.y,10,0,7);c.stroke();}
+    if(L.labels){const [dx,dy,al]=LABEL[l.k];tag(c,l.k,t.x+dx,t.y+dy,l.c,al);}c.restore();}
+}
+// label offsets keep the two sides of the synchondrosis apart
+const LABEL={Ba:[-9,14,"right"],Bs1:[-10,12,"right"],Bs2:[4,22,"left"],Ss1:[-8,-9,"right"],Ss2:[8,-9,"left"],Sa1:[-9,-6,"right"],Sa2:[9,14,"left"]};
+function tag(c,s,x,y,col,al){c.font="bold 13px sans-serif";c.textAlign=al;c.lineWidth=3;c.strokeStyle="rgba(0,0,0,.8)";c.strokeText(s,x,y);c.fillStyle=col;c.fillText(s,x,y);}
+
+const lp=$("loupe"),lctx=lp.getContext("2d");
+function loupe(sx,sy){if(!S.W)return;lp.style.display="block";const z=Math.max(S.view.s*3,1.5),I=toI(sx,sy);
+  lctx.fillStyle="#000";lctx.fillRect(0,0,170,170);drawImage(lctx,z,85-I.x*z,85-I.y*z);
+  lctx.strokeStyle="#ff5";lctx.lineWidth=1;lctx.beginPath();lctx.moveTo(85,70);lctx.lineTo(85,100);lctx.moveTo(70,85);lctx.lineTo(100,85);lctx.stroke();
+  for(const l of LM){const q=S.pts[l.k];if(!q)continue;lctx.fillStyle=l.c;lctx.beginPath();lctx.arc(85+(q.x-I.x)*z,85+(q.y-I.y)*z,3,0,7);lctx.fill();}
+  const left=sx>view.clientWidth-200&&sy>view.clientHeight-200;lp.style.left=left?"12px":"auto";lp.style.right=left?"auto":"12px";
+}
+
+// ---------- UI ----------
+function nextUnplaced(from){const i=LM.findIndex(l=>l.k===from);for(let j=1;j<=LM.length;j++){const l=LM[(i+j)%LM.length];if(!S.pts[l.k])return l.k;}return from;}
+function renderList(){
+  $("lmList").innerHTML=Object.entries(GROUPS).map(([g,G])=>`<div class="grp">${G.n}</div><ul class="lm">`+LM.filter(l=>l.g===g).map(l=>`<li class="${S.pts[l.k]?"done":""}"><button type="button" class="pick" data-k="${l.k}" aria-current="${l.k===S.cur}" style="--c:${l.c}"><span class="dot"></span><span class="ab">${l.k}</span><span>${l.n}</span><span class="st">${S.pts[l.k]?"已點":""}</span></button></li>`).join("")+"</ul>").join("");
+  $("prog").textContent=`${LM.filter(l=>S.pts[l.k]).length} / ${LM.length}`;$("lmDesc").textContent=LMK[S.cur].d;
+  document.querySelectorAll("[data-pen]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.pen===S.pen));
+  setPrompt();
+}
+function setPrompt(){const pr=$("prompt"),c=LMK[S.cur];
+  if(!S.W)pr.innerHTML="請先上傳側顱片";
+  else if(S.cal)pr.innerHTML=`校正比例：請點尺上第 <b>${S.cal.length+1}</b> 點（兩點距離 ${parseFloat($("calMm").value)||"?"} mm）`;
+  else if(S.pen)pr.innerHTML=`按住並沿著<b>${S.pen==="occ"?"枕骨":"蝶骨"}</b>骨緣畫線<small>畫完再按一次右側按鈕，回到點標記點。</small>`;
+  else if(LM.every(l=>S.pts[l.k]))pr.innerHTML="7 點已完成，可拖曳修正。<small>量測結果在下方。</small>";
+  else pr.innerHTML=`請點 <b>${c.k}</b>　${c.n}<small>${c.d}</small>`;}
+function update(){renderList();renderReport();$("calWarn").style.display=S.mmpx?"none":"block";}
+$("lmList").addEventListener("click",e=>{const b=e.target.closest(".pick");if(!b)return;S.cur=b.dataset.k;S.cal=null;S.pen=null;renderList();draw();});
+document.querySelectorAll("[data-pen]").forEach(b=>b.onclick=()=>{if(!S.W){toast("請先上傳影像");return;}S.cal=null;S.pen=S.pen===b.dataset.pen?null:b.dataset.pen;renderList();draw();});
+$("undo").onclick=()=>{S.strokes.pop();draw();};
+$("delPt").onclick=()=>{delete S.pts[S.cur];update();};
+let clearArm=0;
+$("clearAll").onclick=()=>{if(!Object.keys(S.pts).length&&!S.strokes.length)return;const now=Date.now();if(now-clearArm>3000){clearArm=now;toast("再按一次「全部清除」確認，手描線也會清除");return;}clearArm=0;S.pts={};S.strokes=[];S.cur="Ba";update();};
+$("layers").innerHTML=LAYERS.map(([k,n])=>`<label class="chk"><input type="checkbox" data-l="${k}" checked> ${n}</label>`).join("");
+$("layers").addEventListener("change",e=>{L[e.target.dataset.l]=e.target.checked;draw();});
+["bri","con","inv"].forEach(id=>$(id).addEventListener("input",draw));
+$("mmpx").addEventListener("input",()=>{const v=parseFloat($("mmpx").value);S.mmpx=v>0?v:null;update();});
+$("calBtn").onclick=()=>{if(!S.W){toast("請先上傳影像");return;}S.pen=null;S.cal=[];renderList();draw();};
+$("vFit").onclick=fit;$("vZoom").onclick=zoomToTrace;
+$("vFlip").onclick=()=>{if(!S.W)return;S.flip=!S.flip;const f=q=>({x:S.W-q.x,y:q.y});for(const k in S.pts)S.pts[k]=f(S.pts[k]);S.strokes.forEach(s=>s.p=s.p.map(f));if(S.cal)S.cal=S.cal.map(f);update();};
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),2600);}
+
+function setScale(v){S.mmpx=v;$("mmpx").value=v?String(+v.toFixed(5)):"";}
+function loadFile(f){if(!f)return;if(!f.type.startsWith("image/")){toast("請選擇 JPG 或 PNG 影像");return;}
+  const url=URL.createObjectURL(f),im=new Image();
+  im.onerror=()=>{URL.revokeObjectURL(url);toast("無法讀取這張影像，請改用 JPG 或 PNG");};
+  im.onload=()=>{ // points imported before the image (same size) are kept; anything else starts clean
+    const keep=!S.img&&!S.demo&&S.W===im.naturalWidth&&S.H===im.naturalHeight;
+    S.img=im;S.imgName=f.name;S.W=im.naturalWidth;S.H=im.naturalHeight;S.demo=false;S.cal=null;S.pen=null;
+    if(!keep){S.pts={};S.strokes=[];S.cur="Ba";S.flip=false;setScale(null);}
+    $("empty").style.display="none";$("imgInfo").textContent=`${f.name}・${S.W} × ${S.H} 像素${keep?"・保留匯入的描繪":""}`;fit();update();};
+  im.src=url;}
+$("file").addEventListener("change",e=>{loadFile(e.target.files[0]);e.target.value="";});
+view.addEventListener("dragover",e=>{e.preventDefault();view.classList.add("drop");});
+view.addEventListener("dragleave",()=>view.classList.remove("drop"));
+view.addEventListener("drop",e=>{e.preventDefault();view.classList.remove("drop");loadFile(e.dataTransfer.files[0]);});
+
+// schematic points in mm, sella near the origin; also used by the guide figure
+const DEMO={Ba:[-24,38],Bs1:[-14.9,18],Bs2:[-3.9,22.7],Ss1:[-13.9,15.6],Ss2:[-2.9,20.3],Sa1:[-7.2,-2.2],Sa2:[14,20.2]};
+$("demo").onclick=()=>{Object.assign(S,{img:null,demo:true,imgName:"示範",W:1000,H:900,flip:false,pts:{},strokes:[],cal:null,pen:null,cur:"Ba"});setScale(.1);
+  for(const k in DEMO)S.pts[k]={x:DEMO[k][0]*10+550,y:DEMO[k][1]*10+250};
+  $("empty").style.display="none";$("imgInfo").textContent="示範點位（無影像，非真實病例）";update();zoomToTrace();};
+
+// ---------- pointer ----------
+const ptrs=new Map();let drag=null,pinch=null,stroke=null;
+function hit(sx,sy){let best=null,bd=12;for(const l of LM){const q=S.pts[l.k];if(!q)continue;const t=toS(q),d=Math.hypot(t.x-sx,t.y-sy);if(d<bd){bd=d;best=l.k;}}return best;}
+const at=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];};
+cv.addEventListener("pointerdown",e=>{if(!S.W)return;cv.setPointerCapture(e.pointerId);const [sx,sy]=at(e);ptrs.set(e.pointerId,{x:sx,y:sy});
+  if(ptrs.size===2){if(stroke){S.strokes.splice(S.strokes.indexOf(stroke),1);stroke=null;}const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,s:S.view.s,c:{x:(a.x+b.x)/2,y:(a.y+b.y)/2}};drag=null;return;}
+  if(S.pen&&e.button===0){L.pen=true;document.querySelector("[data-l=pen]").checked=true;stroke={g:S.pen,p:[toI(sx,sy)]};S.strokes.push(stroke);return;}
+  const k=e.button===0&&!S.cal?hit(sx,sy):null,q=k&&toS(S.pts[k]);
+  drag={sx,sy,moved:false,k,ox:k?q.x-sx:0,oy:k?q.y-sy:0,pan:e.button!==0,tx:S.view.tx,ty:S.view.ty};if(k){S.cur=k;renderList();draw();}});
+cv.addEventListener("pointermove",e=>{const [sx,sy]=at(e);
+  if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:sx,y:sy});
+  if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()];zoomAt(pinch.c.x,pinch.c.y,pinch.s*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d/S.view.s);return;}
+  if(stroke){const q=toI(sx,sy);if(dist(q,stroke.p[stroke.p.length-1])*S.view.s>2){stroke.p.push(q);draw();}}
+  if(drag){const dx=sx-drag.sx,dy=sy-drag.sy;if(Math.hypot(dx,dy)>4)drag.moved=true;
+    if(drag.moved&&drag.k){S.pts[drag.k]=toI(sx+drag.ox,sy+drag.oy);renderReport();}
+    else if(drag.moved){S.view.tx=drag.tx+dx;S.view.ty=drag.ty+dy;draw();}}
+  if(e.pointerType==="mouse"||stroke||drag&&drag.k)loupe(sx+(drag&&drag.k?drag.ox:0),sy+(drag&&drag.k?drag.oy:0));});
+function release(e){ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(e.pointerType!=="mouse")lp.style.display="none";}
+cv.addEventListener("pointerup",e=>{const [sx,sy]=at(e);release(e);
+  if(stroke){if(stroke.p.length<2)S.strokes.pop();stroke=null;draw();return;}
+  if(!drag)return;const d=drag;drag=null;
+  if(d.k){update();return;}
+  if(d.moved||d.pan)return;
+  const I=toI(sx,sy);
+  if(S.cal){S.cal.push(I);if(S.cal.length===2){const px=dist(S.cal[0],S.cal[1]),v=parseFloat($("calMm").value);S.cal=null;if(px>2&&v>0){setScale(v/px);toast(`比例 ${S.mmpx.toFixed(4)} mm / 像素`);}else toast("校正失敗，請確認距離並重新點兩點");}update();return;}
+  if(S.pts[S.cur]){toast(`${S.cur} 已經點過。要修改請拖曳它，或先按「清除此點」`);return;}
+  S.pts[S.cur]=I;S.cur=nextUnplaced(S.cur);update();});
+cv.addEventListener("pointercancel",e=>{release(e);drag=null;stroke=null;update();});
+cv.addEventListener("pointerleave",()=>{lp.style.display="none";});
+cv.addEventListener("contextmenu",e=>e.preventDefault());
+function zoomAt(sx,sy,k){const I=toI(sx,sy);S.view.s=Math.min(60,Math.max(.02,S.view.s*k));S.view.tx=sx-I.x*S.view.s;S.view.ty=sy-I.y*S.view.s;draw();}
+cv.addEventListener("wheel",e=>{if(!S.W)return;e.preventDefault();zoomAt(...at(e),Math.exp(-e.deltaY*.0015));},{passive:false});
+document.addEventListener("keydown",e=>{if(e.target.matches("input,select,textarea"))return;const q=S.pts[S.cur];
+  const st=e.shiftKey?5:1,mv={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[e.key];
+  if(mv&&q){e.preventDefault();S.pts[S.cur]={x:q.x+mv[0],y:q.y+mv[1]};renderReport();}
+  else if((e.key==="Delete"||e.key==="Backspace")&&q){e.preventDefault();delete S.pts[S.cur];update();}
+  else if(e.key==="Escape"){S.cal=null;S.pen=null;renderList();draw();}});
+
+// ---------- export / import / copy / print ----------
+$("exp").onclick=()=>{if(!S.W){toast("還沒有描繪可以匯出");return;}
+  const o={tool:"sbs-trace",version:1,image:{name:S.imgName,w:S.W,h:S.H},flip:S.flip,mmpx:S.mmpx,points:S.pts,strokes:S.strokes},a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:"application/json"}));a.download=`sbs-${(S.imgName||"ceph").replace(/\.[^.]+$/,"")}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
+const okPt=q=>q&&isFinite(q.x)&&isFinite(q.y)&&q.x!==null&&q.y!==null;
+$("imp").addEventListener("change",e=>{const f=e.target.files[0];e.target.value="";if(!f)return;f.text().then(t=>{
+  let o;try{o=JSON.parse(t);if(o.tool!=="sbs-trace"||!(o.image.w>0&&o.image.h>0))throw 0;}catch(_){toast("這不是 SBS 描繪檔");return;}
+  if(S.img&&(o.image.w!==S.W||o.image.h!==S.H)){toast("影像尺寸和描繪檔不同，沒有匯入");return;}
+  if(!S.img){S.W=o.image.w;S.H=o.image.h;S.demo=false;S.imgName=String(o.image.name||"");$("empty").style.display="none";$("imgInfo").textContent="已匯入描繪，請再上傳同一張影像";}
+  S.pts={};for(const l of LM){const q=(o.points||{})[l.k];if(okPt(q))S.pts[l.k]={x:q.x,y:q.y};}
+  S.strokes=(o.strokes||[]).filter(s=>GROUPS[s.g]&&Array.isArray(s.p)&&s.p.every(okPt));
+  S.flip=!!o.flip;setScale(o.mmpx>0?o.mmpx:null);S.cal=null;S.pen=null;S.cur=S.pts.Ba?nextUnplaced("Ba"):"Ba";fit();update();toast("已匯入描繪");});});
+$("copy").onclick=()=>{navigator.clipboard.writeText(reportText()).then(()=>toast("報告文字已複製"),()=>toast("無法存取剪貼簿"));};
+function snapshot(){if(!S.W){$("printImg").removeAttribute("src");return;}
+  // print the framing currently on screen, so a zoomed-in trace prints zoomed in
+  const r=view.getBoundingClientRect(),off=document.createElement("canvas");off.width=r.width*2;off.height=r.height*2;const c=off.getContext("2d");c.scale(2,2);c.fillStyle="#15191b";c.fillRect(0,0,r.width,r.height);drawImage(c,S.view.s,S.view.tx,S.view.ty);drawOverlay(c);$("printImg").src=off.toDataURL("image/jpeg",.9);}
+window.addEventListener("beforeprint",snapshot);
+$("print").onclick=()=>{snapshot();setTimeout(()=>window.print(),100);};
+
+// ---------- guide figure ----------
+$("defs").innerHTML=LM.map(l=>`<tr><td>${l.k}</td><td>${l.n}。${l.d}</td></tr>`).join("");
+(()=>{const P=DEMO,pt=k=>P[k].join(","),t=(x,y,s,c,a="start",z=3)=>`<text x="${x}" y="${y}" fill="${c}" font-size="${z}" text-anchor="${a}" font-family="Noto Sans TC,sans-serif">${s}</text>`;
+  const bone='fill="#3a4449" stroke="#8d989d" stroke-width=".4" stroke-linejoin="round"',O=GROUPS.occ.c,F=GROUPS.sph.c;
+  $("guideSvg").innerHTML=
+  `<path ${bone} d="M-24,38 L-14.9,18 L-3.9,22.7 C-9,28 -15,34 -21.5,39 Q-23.5,40 -24,38Z"/>
+   <path ${bone} d="M-13.9,15.6 L-8,-1 Q-6.5,-4 -4.5,-1.5 C-5,5 3,7.5 6,1 Q7.5,-4 11,-4 L30,-6 L30,20 Q14,20.5 -2.9,20.3Z"/>
+   <polygon points="${["Ba","Bs1","Bs2"].map(pt).join(" ")}" fill="${O}" fill-opacity=".16" stroke="${O}" stroke-width=".7" stroke-linejoin="round"/>
+   <polyline points="${["Sa1","Ss1","Ss2","Sa2"].map(pt).join(" ")}" fill="${F}" fill-opacity=".16" stroke="${F}" stroke-width=".7" stroke-linejoin="round"/>`
+  +LM.map(l=>`<circle cx="${P[l.k][0]}" cy="${P[l.k][1]}" r=".95" fill="${l.c}" stroke="#000" stroke-width=".25"/>`).join("")
+  +t(-26,41,"Ba",O,"end",3.6)+t(-17,20.5,"Bs1",O,"end",3.6)+t(-5,31,"Bs2",O,"start",3.6)+t(-16,14.5,"Ss1",F,"end",3.6)+t(-1,18,"Ss2",F,"start",3.6)+t(-9,-3.5,"Sa1",F,"end",3.6)+t(15.5,24,"Sa2",F,"start",3.6)
+  +t(1,-6,"蝶鞍","#aeb8bc","middle")+t(-26,28,"枕骨","#dfe6e8","end")+t(20,12,"蝶骨體","#dfe6e8")+t(-26,5,"顱腔側（cranial）","#aeb8bc","middle")+t(12,40,"頸部側（cervical）","#aeb8bc","middle")+t(16,-18,"臉的方向 →","#aeb8bc")
+  +`<path d="M7,30 L-2.6,21.8" stroke="#7fdcef" stroke-width=".35"/>`+t(7.6,31.5,"軟骨結合處","#7fdcef");
+})();
+
+new ResizeObserver(resize).observe(view);
+update();
+</script>
+</body>
+</html>
