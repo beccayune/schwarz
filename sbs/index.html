@@ -170,7 +170,7 @@ button[aria-pressed=true]{background:var(--meas);color:#06242b;border-color:var(
         <table><thead><tr><th>點</th><th>位置</th></tr></thead><tbody id="defs"></tbody></table>
         <ul class="note" style="padding-left:20px">
           <li>先找斜坡（clivus）的顱腔側骨緣，沿著它往前上方走，看到一條橫過骨頭的透亮線就是軟骨結合處。線的後下方是枕骨，前上方是蝶骨。</li>
-          <li>Sa1、Sa2 的解剖位置還沒有定案。目前以「蝶骨體上緣與下緣往前的一點」處理。每張片要選同樣的位置，否則蝶骨軸和夾角會跟著變。</li>
+          <li>Sa1 點在蝶鞍後方，目前取鞍背頂端。Sa2 的位置還沒有定案，暫時取蝶骨體下緣往前的一點。每張片要選同樣的位置，否則蝶骨軸和兩骨軸夾角會跟著變。</li>
           <li>軟骨結合處會在青春期癒合，癒合後透亮線會消失，Bs 和 Ss 就無法可靠分開，錯位和間隙不宜解讀。</li>
           <li>這個區域常和耳部、乳突的影像重疊，建議調高對比並放大後再點。</li>
         </ul>
@@ -180,6 +180,7 @@ button[aria-pressed=true]{background:var(--meas);color:#06242b;border-color:var(
   <section class="noprint"><details><summary>量測定義</summary>
     <ul class="note" style="padding-left:20px;margin:8px 0 0">
       <li>枕骨軸：Bs1–Bs2 中點到 Ba。蝶骨軸：Ss1–Ss2 中點到 Sa1–Sa2 中點。</li>
+      <li>斜坡骨緣夾角：Bs1 到 Ba 與 Ss1 到 Sa1 兩條顱腔側骨緣，在頸部側所夾的角。180° 代表兩段斜坡平行，角度越小，向上凸的彎曲越明顯。不受 Sa2 影響。</li>
       <li>兩骨軸下方夾角：兩軸方向在頸部側所夾的角。180° 代表兩軸平行成一直線，角度越小，向上凸的彎曲越明顯。</li>
       <li>接合面夾角：Bs1–Bs2 與 Ss1–Ss2 兩條線的夾角。正值代表往顱腔側張開，負值代表往頸部側張開。</li>
       <li>錯位：蝶骨接合面中點相對枕骨接合面中點，沿接合面平均方向的位移。正值代表蝶骨偏顱腔側。百分比以枕骨接合面長度（Bs1–Bs2）為 100%。</li>
@@ -197,7 +198,7 @@ const LM=[
  ["Bs2","occ","枕骨接合面，頸部側","同一條邊緣，靠頸部（cervical）與咽部的角。"],
  ["Ss1","sph","蝶骨接合面，顱腔側","蝶骨在軟骨結合處的邊緣，靠顱腔的角，與 Bs1 相對。"],
  ["Ss2","sph","蝶骨接合面，頸部側","同一條邊緣，靠頸部與咽部的角，與 Bs2 相對。"],
- ["Sa1","sph","蝶骨前方，顱腔側","蝶骨體上緣往前的一點（暫定）。"],
+ ["Sa1","sph","蝶鞍後方，顱腔側","蝶鞍後方、鞍背（dorsum sellae）頂端。Ss1 到 Sa1 就是斜坡的蝶骨段。"],
  ["Sa2","sph","蝶骨前方，頸部側","蝶骨體下緣往前的一點（暫定）。"]
 ].map(([k,g,n,d])=>({k,g,n,d,c:GROUPS[g].c}));
 const LMK=Object.fromEntries(LM.map(l=>[l.k,l]));
@@ -216,12 +217,14 @@ const sub=(a,b)=>({x:a.x-b.x,y:a.y-b.y}),add=(a,b)=>({x:a.x+b.x,y:a.y+b.y}),mul=
 const dot=(a,b)=>a.x*b.x+a.y*b.y,crs=(a,b)=>a.x*b.y-a.y*b.x,len=a=>Math.hypot(a.x,a.y),dist=(a,b)=>len(sub(a,b));
 const nrm=a=>{const l=len(a)||1;return{x:a.x/l,y:a.y/l}};
 const DEG=180/Math.PI,wrap=a=>((a%360)+540)%360-180;
+// angle from the sphenoid direction s to the occiput direction o, swept through the cervical side
+const under=(o,s)=>((Math.atan2(o.y,o.x)-Math.atan2(s.y,s.x))*DEG+720)%360;
 function measure(p){
   const m={};
   if(p.Ba&&p.Bs1&&p.Bs2)m.occ={from:mid(p.Bs1,p.Bs2),to:p.Ba};
   if(p.Ss1&&p.Ss2&&p.Sa1&&p.Sa2)m.sph={from:mid(p.Ss1,p.Ss2),to:mid(p.Sa1,p.Sa2)};
-  if(m.occ&&m.sph){const o=sub(m.occ.to,m.occ.from),s=sub(m.sph.to,m.sph.from);
-    m.axis=((Math.atan2(o.y,o.x)-Math.atan2(s.y,s.x))*DEG+720)%360;} // swept through the cervical side
+  if(m.occ&&m.sph)m.axis=under(sub(m.occ.to,m.occ.from),sub(m.sph.to,m.sph.from));
+  if(p.Ba&&p.Bs1&&p.Ss1&&p.Sa1)m.clivus=under(sub(p.Ba,p.Bs1),sub(p.Sa1,p.Ss1));
   if(p.Bs1&&p.Bs2&&p.Ss1&&p.Ss2){
     const fo=sub(p.Bs1,p.Bs2),fs=sub(p.Ss1,p.Ss2),u=nrm(add(nrm(fo),nrm(fs))); // u: cervical -> cranial
     const n={x:-u.y,y:u.x}; // from occiput towards sphenoid when the face is to the right
@@ -253,6 +256,7 @@ function rows(){
   const need=(...k)=>"還缺 "+k.filter(x=>!p[x]).join("、"),f=["Bs1","Bs2","Ss1","Ss2"];
   const has=m.face!=null;
   return[
+    {t:"斜坡骨緣夾角",v:m.clivus!=null?m.clivus.toFixed(1)+"°":null,s:m.clivus!=null?"180° 為一直線，小於 180° 向上凸，大於 180° 向上凹":need("Ba","Bs1","Ss1","Sa1"),e:m.clivus!=null?err("clivus"):""},
     {t:"兩骨軸下方夾角",v:m.axis!=null?m.axis.toFixed(1)+"°":null,s:m.axis!=null?"180° 為一直線，越小代表向上凸越明顯":need(...LM.map(l=>l.k)),e:m.axis!=null?err("axis"):""},
     {t:"接合面夾角",v:has?sg(m.face)+"°":null,s:has?(Math.abs(m.face)<.05?"兩接合面平行":m.face>0?"往顱腔側張開":"往頸部側張開"):need(...f),e:has?err("face"):""},
     {t:"蝶骨相對枕骨的錯位",v:has?(mm(m.off,true)?mm(m.off,true)+`（${sg(m.offPct,0)}%）`:sg(m.offPct,0)+"%"):null,s:has?(Math.abs(m.offPct)<.5?"兩中點對齊":m.off>0?"蝶骨偏顱腔側":"蝶骨偏頸部側"):need(...f),e:has?"百分比以 Bs1–Bs2 長度為 100%":""},
@@ -297,7 +301,7 @@ function drawOverlay(c){
     if(L.labels){const [dx,dy,al]=LABEL[l.k];tag(c,l.k,t.x+dx,t.y+dy,l.c,al);}c.restore();}
 }
 // label offsets keep the two sides of the synchondrosis apart
-const LABEL={Ba:[-9,14,"right"],Bs1:[-10,12,"right"],Bs2:[4,22,"left"],Ss1:[-8,-9,"right"],Ss2:[8,-9,"left"],Sa1:[9,-6,"left"],Sa2:[9,14,"left"]};
+const LABEL={Ba:[-9,14,"right"],Bs1:[-10,12,"right"],Bs2:[4,22,"left"],Ss1:[-8,-9,"right"],Ss2:[8,-9,"left"],Sa1:[-9,-6,"right"],Sa2:[9,14,"left"]};
 function tag(c,s,x,y,col,al){c.font="bold 13px sans-serif";c.textAlign=al;c.lineWidth=3;c.strokeStyle="rgba(0,0,0,.8)";c.strokeText(s,x,y);c.fillStyle=col;c.fillText(s,x,y);}
 
 const lp=$("loupe"),lctx=lp.getContext("2d");
@@ -354,7 +358,7 @@ view.addEventListener("dragleave",()=>view.classList.remove("drop"));
 view.addEventListener("drop",e=>{e.preventDefault();view.classList.remove("drop");loadFile(e.dataTransfer.files[0]);});
 
 // schematic points in mm, sella near the origin; also used by the guide figure
-const DEMO={Ba:[-24,38],Bs1:[-14.9,18],Bs2:[-3.9,22.7],Ss1:[-13.9,15.6],Ss2:[-2.9,20.3],Sa1:[11,-4],Sa2:[14,20.2]};
+const DEMO={Ba:[-24,38],Bs1:[-14.9,18],Bs2:[-3.9,22.7],Ss1:[-13.9,15.6],Ss2:[-2.9,20.3],Sa1:[-7.2,-2.2],Sa2:[14,20.2]};
 $("demo").onclick=()=>{Object.assign(S,{img:null,demo:true,imgName:"示範",W:1000,H:900,flip:false,pts:{},strokes:[],cal:null,pen:null,cur:"Ba"});setScale(.1);
   for(const k in DEMO)S.pts[k]={x:DEMO[k][0]*10+550,y:DEMO[k][1]*10+250};
   $("empty").style.display="none";$("imgInfo").textContent="示範點位（無影像，非真實病例）";update();zoomToTrace();};
@@ -426,8 +430,8 @@ $("defs").innerHTML=LM.map(l=>`<tr><td>${l.k}</td><td>${l.n}。${l.d}</td></tr>`
    <polygon points="${["Ba","Bs1","Bs2"].map(pt).join(" ")}" fill="${O}" fill-opacity=".16" stroke="${O}" stroke-width=".7" stroke-linejoin="round"/>
    <polyline points="${["Sa1","Ss1","Ss2","Sa2"].map(pt).join(" ")}" fill="${F}" fill-opacity=".16" stroke="${F}" stroke-width=".7" stroke-linejoin="round"/>`
   +LM.map(l=>`<circle cx="${P[l.k][0]}" cy="${P[l.k][1]}" r=".95" fill="${l.c}" stroke="#000" stroke-width=".25"/>`).join("")
-  +t(-26,41,"Ba",O,"end",3.6)+t(-17,20.5,"Bs1",O,"end",3.6)+t(-5,31,"Bs2",O,"start",3.6)+t(-16,14.5,"Ss1",F,"end",3.6)+t(-1,18,"Ss2",F,"start",3.6)+t(11,-6.5,"Sa1",F,"middle",3.6)+t(15.5,24,"Sa2",F,"start",3.6)
-  +t(-1,-7,"蝶鞍","#aeb8bc","middle")+t(-26,28,"枕骨","#dfe6e8","end")+t(20,12,"蝶骨體","#dfe6e8")+t(-20,2,"顱腔側（cranial）","#aeb8bc","middle")+t(12,40,"頸部側（cervical）","#aeb8bc","middle")+t(16,-18,"臉的方向 →","#aeb8bc")
+  +t(-26,41,"Ba",O,"end",3.6)+t(-17,20.5,"Bs1",O,"end",3.6)+t(-5,31,"Bs2",O,"start",3.6)+t(-16,14.5,"Ss1",F,"end",3.6)+t(-1,18,"Ss2",F,"start",3.6)+t(-9,-3.5,"Sa1",F,"end",3.6)+t(15.5,24,"Sa2",F,"start",3.6)
+  +t(1,-6,"蝶鞍","#aeb8bc","middle")+t(-26,28,"枕骨","#dfe6e8","end")+t(20,12,"蝶骨體","#dfe6e8")+t(-26,5,"顱腔側（cranial）","#aeb8bc","middle")+t(12,40,"頸部側（cervical）","#aeb8bc","middle")+t(16,-18,"臉的方向 →","#aeb8bc")
   +`<path d="M7,30 L-2.6,21.8" stroke="#7fdcef" stroke-width=".35"/>`+t(7.6,31.5,"軟骨結合處","#7fdcef");
 })();
 
