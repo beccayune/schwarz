@@ -170,7 +170,7 @@ button[aria-pressed=true]{background:var(--meas);color:#06242b;border-color:var(
         <table><thead><tr><th>點</th><th>位置</th></tr></thead><tbody id="defs"></tbody></table>
         <ul class="note" style="padding-left:20px">
           <li>先找斜坡（clivus）的顱腔側骨緣，沿著它往前上方走，看到一條橫過骨頭的透亮線就是軟骨結合處。線的後下方是枕骨，前上方是蝶骨。</li>
-          <li>Sa1 點在蝶鞍後方，目前取鞍背頂端。Sa2 的位置還沒有定案，暫時取蝶骨體下緣往前的一點。每張片要選同樣的位置，否則蝶骨軸和兩骨軸夾角會跟著變。</li>
+          <li>Sa1 點在蝶鞍後方，目前取鞍背頂端。Sa2 取蝶骨體下緣往前的一點，沒有固定的解剖標記。每張片要選同樣的位置，否則蝶骨軸和兩骨軸夾角會跟著變。</li>
           <li>軟骨結合處會在青春期癒合，癒合後透亮線會消失，Bs 和 Ss 就無法可靠分開，錯位和間隙不宜解讀。</li>
           <li>這個區域常和耳部、乳突的影像重疊，建議調高對比並放大後再點。</li>
         </ul>
@@ -199,7 +199,7 @@ const LM=[
  ["Ss1","sph","蝶骨接合面，顱腔側","蝶骨在軟骨結合處的邊緣，靠顱腔的角，與 Bs1 相對。"],
  ["Ss2","sph","蝶骨接合面，頸部側","同一條邊緣，靠頸部與咽部的角，與 Bs2 相對。"],
  ["Sa1","sph","蝶鞍後方，顱腔側","蝶鞍後方、鞍背（dorsum sellae）頂端。Ss1 到 Sa1 就是斜坡的蝶骨段。"],
- ["Sa2","sph","蝶骨前方，頸部側","蝶骨體下緣往前的一點（暫定）。"]
+ ["Sa2","sph","蝶骨前方，頸部側","蝶骨體下緣往前的一點。"]
 ].map(([k,g,n,d])=>({k,g,n,d,c:GROUPS[g].c}));
 const LMK=Object.fromEntries(LM.map(l=>[l.k,l]));
 // outlines: occiput is a closed triangle, sphenoid stays open between Sa1 and Sa2
